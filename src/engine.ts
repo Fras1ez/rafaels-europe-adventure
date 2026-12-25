@@ -80,9 +80,13 @@ export class Game {
   async say(...lines: string[]) {
     this.frozen++; this.input.tap = false; const box = $('talk'), text = $('talktext'), cast = [...new Set(lines.map(l => l.slice(0, l.indexOf(':'))))].map(n => this.who(n).person!).filter(Boolean);
     const guest = cast.find(c => ![this.hero, this.alex, this.joshua].includes(c)); this.guest = guest && guest.pos.distanceTo(this.hero.pos) < 6 ? guest : null;
+    // A friend who got stuck somewhere joins the group
+    if (this.friendsFollow) for (const f of [this.alex, this.joshua]) if (f.pos.distanceTo(this.hero.pos) > 7) { f.pos.copy(this.hero.pos).add(new THREE.Vector3(-Math.sin(this.yaw) * 1.4, 0, -Math.cos(this.yaw) * 1.4)); f.pos.y = this.world.resolve(f.pos, 0.4, 2.1); }
     // Look for a side from which nothing stands between camera and speakers
     const G = this.guest, H = this.hero.pos, mid = new THREE.Vector3(H.x, H.y + 1.6, H.z); if (G) { mid.x = (H.x + G.pos.x) / 2; mid.z = (H.z + G.pos.z) / 2; }
-    const dirTo = G ? Math.atan2(G.pos.x - H.x, G.pos.z - H.z) : this.yaw, rate = (y: number) => Math.abs(angle(y - this.yaw)) * 0.6 + Math.max(0, 5.2 - this.world.free(mid, new THREE.Vector3(-Math.sin(y), 0.06, -Math.cos(y)), 5.2)) * 1.6;
+    // Something between the camera and the guest?
+    const hides = (y: number) => { const to = new THREE.Vector3(mid.x - Math.sin(y) * 4.4, mid.y + 0.2, mid.z - Math.cos(y) * 4.4), from = G!.pos.clone().setY(G!.pos.y + 1.7), far = to.distanceTo(from); return this.world.free(from.addScaledVector(to.clone().sub(from).normalize(), 0.7), to.clone().sub(from).normalize(), far - 0.7) < far - 1.1; };
+    const dirTo = G ? Math.atan2(G.pos.x - H.x, G.pos.z - H.z) : this.yaw, rate = (y: number) => Math.abs(angle(y - this.yaw)) * 0.6 + Math.max(0, 5.2 - this.world.free(mid, new THREE.Vector3(-Math.sin(y), 0.06, -Math.cos(y)), 5.2)) * 1.6 + (G && hides(y) ? 2.5 : 0);
     this.yawTo = (G ? [-1.4, 1.4, -1.15, 1.15, -1.7, 1.7, -0.8, 0.8, -2.2, 2.2] : [0, -0.8, 0.8, -1.6, 1.6, 2.4, -2.4, Math.PI]).map(o => dirTo + o).sort((p, q) => rate(p) - rate(q))[0];
     this.talkers = [this.hero, this.alex, this.joshua, ...(this.guest ? [this.guest] : [])]; document.body.classList.add('busy');
     try {

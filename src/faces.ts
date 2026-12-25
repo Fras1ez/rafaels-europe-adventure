@@ -67,7 +67,7 @@ export async function loadHeads(hair: Record<HeroId, string>) {
 }
 
 /** Drawn cartoon face for everyone else */
-export interface Drawn { brow: string; beard?: 'full' | 'moustache'; glasses?: boolean; lips?: boolean; old?: boolean }
+export interface Drawn { /** slanted brows and a sneer */ sly?: boolean; brow: string; beard?: 'full' | 'moustache'; glasses?: boolean; lips?: boolean; old?: boolean }
 const S = 256;
 export function drawnFace(o: Drawn): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!;
@@ -76,14 +76,14 @@ export function drawnFace(o: Drawn): HTMLCanvasElement {
   const ink = '#22142e';
   for (const d of [-1, 1]) {
     dot(128 + d * 42, 108, 25, 30, ink); dot(128 + d * 42, 108, 20, 25, '#fff'); dot(128 + d * 37, 112, 11, 14, ink); dot(128 + d * 37 - 4, 106, 4, 5, '#fff');
-    dot(128 + d * 72, 152, 18, 12, 'rgba(255,90,80,.35)'); line(11, o.brow, 128 + d * 66, 72, 128 + d * 44, 56, 128 + d * 20, 70);
+    dot(128 + d * 72, 152, 18, 12, 'rgba(255,90,80,.35)'); if (o.sly) { dot(128 + d * 42, 82, 27, 13, 'rgba(90,50,110,.55)'); line(14, o.brow, 128 + d * 72, 50, 128 + d * 46, 58, 128 + d * 16, 84); } else line(11, o.brow, 128 + d * 66, 72, 128 + d * 44, 56, 128 + d * 20, 70);
     if (o.lips) for (const k of [0, 1]) line(5, ink, 128 + d * (60 + k * 5), 92 + k * 9, 128 + d * (68 + k * 5), 86 + k * 9, 128 + d * (74 + k * 5), 84 + k * 10);
     if (o.old) line(4, 'rgba(34,20,46,.35)', 128 + d * 34, 150, 128 + d * 48, 156, 128 + d * 58, 150);
     if (o.glasses) { g.strokeStyle = ink; g.lineWidth = 8; g.beginPath(); g.arc(128 + d * 42, 110, 35, 0, 7); g.stroke(); line(8, ink, 128 + d * 77, 106, 128 + d * 100, 100, 128 + d * 118, 100); }
   }
   if (o.glasses) line(8, ink, 121, 106, 128, 102, 135, 106);
   if (o.beard === 'full') { g.fillStyle = o.brow; g.beginPath(); g.moveTo(38, 140); g.quadraticCurveTo(60, 176, 128, 158); g.quadraticCurveTo(196, 176, 218, 140); g.quadraticCurveTo(226, 250, 128, 254); g.quadraticCurveTo(30, 250, 38, 140); g.fill(); }
-  if (o.lips) { dot(128, 192, 22, 10, '#d8455a'); line(4, ink, 108, 191, 128, 199, 148, 191); } else { g.fillStyle = ink; g.beginPath(); g.arc(128, 180, 28, 0.1, Math.PI - 0.1); g.fill(); g.fillStyle = '#fff'; g.fillRect(106, 183, 44, 9); }
+  if (o.lips) { dot(128, 192, 22, 10, '#d8455a'); line(4, ink, 108, 191, 128, 199, 148, 191); } else if (o.sly) { line(10, ink, 94, 198, 122, 180, 164, 188); line(6, ink, 158, 180, 168, 184, 170, 194); } else { g.fillStyle = ink; g.beginPath(); g.arc(128, 180, 28, 0.1, Math.PI - 0.1); g.fill(); g.fillStyle = '#fff'; g.fillRect(106, 183, 44, 9); }
   if (o.beard === 'moustache') { line(22, o.brow, 126, 168, 100, 160, 72, 180); line(22, o.brow, 130, 168, 156, 160, 184, 180); }
   dot(128, 146, 14, 13, 'rgba(200,90,60,.55)');
   return c;

@@ -3,6 +3,7 @@ import { play } from '../audio';
 import type { Level } from '../engine';
 import { btn, cheat, h, invest, quiz, signature } from '../puzzles';
 import { Shapes } from '../shapes';
+import { Villain } from '../villain';
 import { flower, label, leafy, rnd, tiles, World } from '../world';
 
 const NOTARY = { name: 'Dr. Navratil', skin: '#e2ab8c', hair: '#5a5468', style: 'short' as const, shirt: '#3a3a46', legs: '#3a3a46', outfit: 'suit' as const, pitch: 0.75, face: { brow: '#5a5468', glasses: true, beard: 'moustache' as const } };
@@ -56,7 +57,7 @@ export const vienna: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, [notary, banker, clerk, waiter] = w.people;
+    const w = g.world, [notary, banker, clerk, waiter] = w.people, jonas = new Villain(g);
     // Headquarters: empty shop front until the company has a name
     const cut = { x: 14.6, z: -19.4 }; let board: THREE.Mesh | null = null; const setSign = (text: string, bg: string, fg: string) => { board?.removeFromParent(); board = label(text, 7.4, 1.5, bg, fg); board.position.set(21.5 - Math.sin(0.6) * 3.3, 3.75, -21 + Math.cos(0.6) * 3.3); board.rotation.y = -0.6; w.group.add(board); }; setSign('OFFICE FOR RENT', '#ffffff', '#c8492f');
     // Trams on the ring road
@@ -89,14 +90,18 @@ export const vienna: Level = {
     g.task('Go to your new office', 'On the right beside the cathedral'); await g.go(cut.x, cut.z + 3.4, 3.2);
     await g.say('Joshua: Our first board meeting! Ten million euros and six projects. We can’t afford them all.', 'Rafa: High chance, good value, low cost. Like buying mangoes.');
     const profit = await invest(g, 10, 8, [{ name: 'New wells, Weinviertel', cost: 3, chance: 0.8, value: 8 }, { name: 'Very deep gas, Alps', cost: 7, chance: 0.2, value: 30 }, { name: 'Repair old wells', cost: 1, chance: 0.9, value: 3 }, { name: 'Hot water for Vienna', cost: 4, chance: 0.75, value: 10 }, { name: 'Wild adventure at sea', cost: 9, chance: 0.1, value: 60 }, { name: 'New field next door', cost: 3, chance: 0.5, value: 9 }]);
-    await g.say(`Alex: Expected profit: ${profit.toFixed(1)} million. The board agrees. The board is us, by the way.`, 'Joshua: Only one thing is missing. Rafa, take the scissors!');
+    await g.say(`Alex: Expected profit: ${profit.toFixed(1)} million. The board agrees. The board is us, by the way.`, 'Joshua: Only one thing is missing. Rafa, take the scissors!'); await jonas.appear();
+    await g.say('Jonas: These scissors? No scissors, no ribbon. No ribbon, no opening. Vienna will belong to JONAS OIL!', 'Alex: Does Jonas Oil have any employees?', 'Jonas: They all quit. Weaklings!');
+    await jonas.chase('Catch Jonas', 'He has the golden scissors', [[9, -13], [1, -13], [-5, -5], [-9, 1], [-6, 8], [3, 9], [10, 7], [14, -2]], ['Never run with scissors? Ha! I run!', 'You’ll never cut anything again!', 'Out of the way, I have an appointment!', 'I should have taken the tram… *pant*']);
+    await g.say('Jonas: Smoke bomb! … Smoke bomb? … It’s empty.', 'Rafa: Jonas, you climbed a mountain in a suit, rewired a well and ran all across Vienna. Do you know what that is?', 'Jonas: Professional?', 'Rafa: Energy. We could use that. Come and work with us.', `Jonas: Me? At ${company.name}? …Do I get a stapler?`, 'Joshua: You get to share mine.');
+    jonas.p.pose = 'wave';
     const ribbon = w.thing(s => { for (const x of [-2.6, 2.6]) s.cyl(0.09, 0.12, 1.3, '#ffc22e', x, 0.65, 0).ball(0.16, '#ffc22e', x, 1.4, 0); s.box(5.1, 0.24, 0.05, '#e2452f', 0, 1.15, 0).ball(0.2, '#e2452f', -0.2, 1.2, 0.05, 1.3, 0.8, 0.5).ball(0.2, '#e2452f', 0.2, 1.2, 0.05, 1.3, 0.8, 0.5); }, 18.6, 0, -16.7, -0.6);
     g.task('Cut the ribbon', 'Keep the button pressed'); await g.use({ x: 17.6, z: -15.2, label: 'Cut', hold: 1.2, r: 2.6 }); ribbon.visible = false; g.burst(new THREE.Vector3(18.6, 1.2, -16.7), '#e2452f', 30, { up: 5 });
     // Finale
-    g.frozen++; g.friendsFollow = false; const cx = 16.9, cz = -14.6; [g.alex, g.hero, g.joshua].forEach((p, i) => { p.pos.set(cx + (i - 1) * 1.35 * Math.cos(0.6), 0, cz + (i - 1) * 1.35 * Math.sin(0.6)); p.yaw = -0.6; p.speed = 0; p.pose = 'cheer'; }); play('win'); const t0 = g.t;
+    g.frozen++; g.friendsFollow = false; const cx = 16.9, cz = -14.6; [g.alex, g.hero, g.joshua, jonas.p].forEach((p, i) => { p.pos.set(cx + (i - 1) * 1.35 * Math.cos(0.6), 0, cz + (i - 1) * 1.35 * Math.sin(0.6)); p.yaw = -0.6; p.speed = 0; p.pose = 'cheer'; }); play('win'); const t0 = g.t;
     g.film = cam => { const t = g.t - t0, d = 6 + t * 1.1, a = -0.6 + Math.sin(t * 0.25) * 0.4; cam.position.set(cx + Math.sin(a) * d, 1.9 + t * 0.32, cz + Math.cos(a) * d); cam.lookAt(cx, 2.4, cz); }; let k = 0;
     const show = g.each(dt => { if ((k -= dt) < 0) { k = 0.35; g.confetti(new THREE.Vector3(cx, 0, cz)); const p = new THREE.Vector3(cx + (Math.random() - 0.5) * 24, 13 + Math.random() * 8, cz - 6); g.burst(p, ['#ffc22e', '#e2452f', '#3d7bea', '#ff7ab8'][Math.floor(Math.random() * 4)], 26, { up: 3, spread: 7, size: 0.2, g: 5, life: 1.3 }); if (Math.random() < 0.6) play('boom', 14); } });
-    await g.wait(5); await g.say('Rafa: From the Caribbean to Clausthal, and from Clausthal to Vienna. With a suitcase and two crazy friends.', 'Alex: And next time you pick the hike.', 'Joshua: So, boss… what’s for lunch?', 'Rafa: Arepas. For the whole company!'); [g.alex, g.hero, g.joshua].forEach(p => { p.pose = 'cheer'; }); play('win'); await g.wait(3); show(); g.film = null; g.friendsFollow = true; g.frozen--;
+    await g.wait(5); await g.say('Rafa: From the Caribbean to Clausthal, and from Clausthal to Vienna. With a suitcase, two crazy friends and one villain.', 'Alex: And next time you pick the hike.', 'Joshua: So, boss… what’s for lunch?', 'Rafa: Arepas. For the whole company!', 'Jonas: Even for me? …Terrible. I’m starting to like it here.'); [g.alex, g.hero, g.joshua, jonas.p].forEach(p => { p.pose = 'cheer'; }); play('win'); await g.wait(3); show(); g.film = null; g.friendsFollow = true; g.frozen--;
   },
 };
 function coffee() { const o = new THREE.Group(), s = new Shapes(0.04); s.cyl(0.46, 0.42, 0.05, '#c9ced9', 0, 0, 0, 0, 0, 0, 20).cyl(0.16, 0.12, 0.2, '#ffffff', -0.16, 0.13, 0.05).lump(0.13, '#fff7e6', -0.16, 0.26, 0.05).add(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10, 1, false, 0, 1.1), '#5a2f1c', 0.1, 0.13, -0.05); o.add(s.mesh()); return o; }

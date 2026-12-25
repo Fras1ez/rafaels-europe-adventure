@@ -64,7 +64,7 @@ export class Person {
     } else if (outfit === 'lab') { t.cyl(0.38 * k, 0.47 * k, 0.5, '#ffffff', 0, 0.66, 0, 0, 0, 0, 16).box(0.17, 0.5, 0.06, L.hero ? L.shirt : L.accent ?? '#3d7bea', 0, 1.16, front - 0.02, -0.06).box(0.13, 0.11, 0.05, '#c9d3e6', 0.2, 1.12, front - 0.03).box(0.025, 0.14, 0.06, '#3d7bea', 0.22, 1.17, front - 0.02).box(0.03, 0.44, 0.05, '#aab4ca', 0, 0.68, 0.45 * k); }
     else if (outfit === 'hike') { t.cyl(0.4 * k, 0.4 * k, 0.12, '#22142e', 0, 0.76, 0, 0, 0, 0, 20).ball(0.36, '#d8703a', 0, 1.06, -0.46, 0.95, 1.2, 0.7).box(0.46, 0.2, 0.2, '#8a4a26', 0, 0.82, -0.62).cyl(0.13, 0.13, 0.66, '#5a78c8', 0, 1.52, -0.46, 0, 0, Math.PI / 2); for (const x of [-0.22, 0.22]) t.box(0.09, 0.56, 0.06, '#8a4a26', x, 1.1, front - 0.03, -0.1); }
     else if (outfit === 'rig') { t.cyl(0.39 * k, 0.39 * k, 0.1, '#fff27a', 0, 0.82, 0); for (const x of [-0.2, 0.2]) t.box(0.1, 0.5, 0.06, '#fff27a', x, 1.1, front, -0.1); }
-    else if (outfit === 'suit') { t.cyl(0.37 * k, 0.41 * k, 0.26, c.shirt, 0, 0.74, 0).add(new THREE.ConeGeometry(0.19, 0.46, 3), '#ffffff', 0, 1.12, front - 0.05, Math.PI - 0.06, 0, 0, [1, 1, 0.3]); tie(t, L.hero ? { rafa: '#ffc22e', alex: '#38b26a', joshua: '#3d7bea' }[L.hero] : '#c0392b', front + 0.05); }
+    else if (outfit === 'suit') { t.cyl(0.37 * k, 0.41 * k, 0.26, c.shirt, 0, 0.74, 0).add(new THREE.ConeGeometry(0.19, 0.46, 3), '#ffffff', 0, 1.12, front - 0.05, Math.PI - 0.06, 0, 0, [1, 1, 0.3]); tie(t, L.hero ? { rafa: '#ffc22e', alex: '#38b26a', joshua: '#3d7bea' }[L.hero] : L.accent ?? '#c0392b', front + 0.05); }
     this.body.add(t.mesh());
 
     // Head

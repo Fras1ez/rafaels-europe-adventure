@@ -4,6 +4,7 @@ import { turn, type Level } from '../engine';
 import type { Person } from '../people';
 import { exam, type Question } from '../puzzles';
 import type { Shapes } from '../shapes';
+import { Villain } from '../villain';
 import { blobs, pine, rnd, tiles, World } from '../world';
 
 const QUESTIONS: Question[] = [
@@ -58,7 +59,7 @@ export const snow: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, rivals = w.people, hill = w.group.userData.hill as World, ballGeo = new THREE.SphereGeometry(0.17, 10, 8), ballMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8899bb', emissiveIntensity: 0.3 });
+    const w = g.world, rivals = [...w.people], jonas = new Villain(g), hill = w.group.userData.hill as World, ballGeo = new THREE.SphereGeometry(0.17, 10, 8), ballMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8899bb', emissiveIntensity: 0.3 });
     const piles = PILES.map(([x, z, s]) => { const o = w.thing(q => { q.lump(1.2, '#ffffff', 0, 0.35, 0, 1.5, 0.85, 1).lump(0.9, '#ffffff', 1.4, 0.3, 0.2, 1.3, 0.8, 1).lump(0.9, '#ffffff', -1.4, 0.3, -0.2, 1.3, 0.8, 1).lump(0.7, '#eef4ff', 0.4, 0.95, 0); }, x * 0.4, 0, z); o.scale.setScalar(s); return { o, s, solid: w.solid(0, z, 0, 2.4, 0, 3.4, 0.9) }; });
     await g.wait(0.6);
     await g.say('Rafa: It snowed. Overnight. Up to the windows!', 'Joshua: That? That’s “a light dusting”. My grandfather would have gone out in sandals.', 'Alex: Rafa, the petroleum engineering exam is TODAY. And the bus isn’t running.', 'Rafa: Then we dig. Give me a shovel!');
@@ -86,7 +87,8 @@ export const snow: Level = {
         if (gone) { g.burst(p, '#ffffff', 9, { up: 2.4, spread: 2 }); b.m.removeFromParent(); balls.splice(i, 1); } }
     });
     await g.until(() => hits.every(h => h >= 3)); g.tool = null; g.speedFactor = 1; await g.wait(0.8); fight(); balls.forEach(b => b.m.removeFromParent()); rivals.forEach(p => { p.pose = 'wave'; p.speed = 0; });
-    await g.say('Ole: Mercy! We surrender! Who taught you to throw like that?', 'Rafa: Baseball. In Venezuela that comes before walking.', 'Mara: Respect. Here, take our sledge. It’s the fastest way to the university.');
+    await g.say('Ole: Mercy! We surrender! Who taught you to throw like that?', 'Rafa: Baseball. In Venezuela that comes before walking.', 'Mara: Respect. Here, take our sledge. It’s the fastest way to the university.'); await jonas.appear();
+    await g.say('Jonas: The fastest way to a 5.0. I have thrown your exam notes all over the sledge run.', 'Alex: Those took us three weeks!', 'Jonas: Three weeks? How sad. I also put snowmen on the track. Drive carefully. Or don’t. Smoke bomb!'); jonas.vanish();
     g.task('Get on the sledge', 'In front of the church'); const sled = w.thing(sledge, 0, 0, -8, 0); await g.use({ x: 0, z: -8, label: 'Sledge!', r: 2.6 });
     // Sledge run
     const need = 8; let got = 0;
@@ -115,7 +117,8 @@ export const snow: Level = {
     // Exam
     g.frozen++; const ex = centre(60 + LEN - 12); g.film = cam => { const y0 = hill.height(ex, 60 + LEN + 2); cam.position.set(ex + 2, y0 + 1.9, 60 + LEN - 5.5); cam.lookAt(ex, y0 + 1.1, 60 + LEN + 2); }; [g.hero, g.alex, g.joshua].forEach((p, i) => { p.pose = 'idle'; p.pos.set(ex + (1 - i) * 1.4, hill.height(ex, 60 + LEN + 2), 60 + LEN + 2); p.yaw = Math.PI - 0.5; });
     g.task('Take the written exam', 'At least 5 of 8 correct'); await g.wait(1); await g.say('Alex: Made it. Two minutes to go!', 'Joshua: Breathe, Rafa. Each of us can help you exactly once.', 'Rafa: Snowballs, sledge, exam. In that order. I love this country.');
-    for (;;) { const res = await exam(g, QUESTIONS, 5); if (res.right >= 5) { await g.say(`Rafa: A ${res.grade}! Is that good? In Venezuela, twenty is good!`, 'Alex: In Germany 1.0 is the best and 5.0 means see you next year. You passed!'); break; } await g.say('Joshua: Don’t worry. In Clausthal everyone has failed once. Look at the notes again and off you go.'); }
+    for (;;) { const res = await exam(g, QUESTIONS, 5); if (res.right >= 5) { await g.say(`Rafa: A ${res.grade}! Is that good? In Venezuela, twenty is good!`, 'Alex: In Germany 1.0 is the best and 5.0 means see you next year. You passed!');
+      const seat = new THREE.Vector3(ex - 3, hill.height(ex - 3, 60 + LEN + 2.4), 60 + LEN + 2.4); await jonas.appear(seat); jonas.p.yaw = Math.PI - 0.2; await g.say('Jonas: A 5.0? Me? Impossible! I copied every single answer from the man next to me!', 'Joshua: Jonas, that was the caretaker.', 'Jonas: Enjoy your passport, Rafael. I am going to Austria too, and I will make your life very, very complicated. Smoke bomb!'); jonas.vanish(); break; } await g.say('Joshua: Don’t worry. In Clausthal everyone has failed once. Look at the notes again and off you go.'); }
     [g.alex, g.joshua, g.hero].forEach(p => { p.pose = 'cheer'; }); play('win'); for (let i = 0; i < 4; i++) { g.confetti(); await g.wait(0.5); } g.film = null; g.drive = null; g.frozen--;
   },
 };

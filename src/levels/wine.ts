@@ -3,6 +3,7 @@ import { play } from '../audio';
 import type { Level } from '../engine';
 import { tasting, type Wine } from '../puzzles';
 import { Shapes } from '../shapes';
+import { Villain } from '../villain';
 import { blobs, flower, leafy, rnd, trail, World } from '../world';
 
 const WINES: Wine[] = [
@@ -19,6 +20,8 @@ const MAKERS = [
   { look: { name: 'Hannes', skin: '#cf8d68', hair: '#2a2230', style: 'short' as const, shirt: '#ffffff', legs: '#22315f', accent: '#b3203f', outfit: 'casual' as const, pitch: 0.8, face: { brow: '#2a2230', beard: 'moustache' as const } }, x: -10, z: -8, line: 'Zweigelt is our friendly red: bright ruby, sour cherries, soft. Everybody’s darling.' },
   { look: { name: 'Mitzi', skin: '#e6ab8c', hair: '#b9b4c6', style: 'bun' as const, shirt: '#3d7bea', legs: '#22315f', outfit: 'dirndl' as const, pitch: 1.1, face: { brow: '#8d8798', glasses: true, lips: true, old: true } }, x: 10, z: -13, line: 'Blaufränkisch is dark and serious. Blackberries, spice, and tannins that pinch your tongue. Like my late husband.' },
 ];
+/** Where Jonas hides the bottles */
+const HIDDEN: [number, number][] = [[-4, -15], [4.2, -6], [-4, 4]];
 const RED = '#6a2a86', GREEN = '#a9d05a';
 const bunch = (c: string) => (s: Shapes) => { for (const [x, y, z] of [[0, 0, 0], [0.17, 0.12, 0], [-0.17, 0.12, 0.03], [0, 0.14, 0.16], [0, 0.15, -0.15], [0.2, 0.3, 0.1], [-0.2, 0.3, -0.05], [0.05, 0.32, -0.18], [0, 0.32, 0.2], [0, -0.17, 0.02]]) s.ball(0.14, c, x, y, z); s.cyl(0.03, 0.03, 0.25, '#6b3f22', 0, 0.5, 0).lump(0.17, '#4f9f4a', 0.12, 0.5, 0, 1.2, 0.4, 1); };
 
@@ -49,7 +52,7 @@ export const wine: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, resi = w.people[0];
+    const w = g.world, resi = w.people[0], jonas = new Villain(g);
     await g.wait(0.5);
     await g.say('Rafa: Little white houses, lanterns, a whole street full of wine cellars. Is this heaven?', 'Joshua: It’s a Kellergasse. Heaven has fewer mosquitoes.', 'Alex: Tonight I’m not your friend, Rafa. Tonight I’m your competitor.');
     g.task('Talk to Resi'); await g.use({ x: 0, z: 19, label: 'Talk', r: 2.8 }); resi.pose = 'wave';
@@ -76,9 +79,12 @@ export const wine: Level = {
       try { there = await g.useAny([{ x: 0, z: -24, label: 'Serve', r: 2.6 }], () => spill >= 1) === 0; } finally { walk(); bar.remove(); g.hero.carry(null); g.speedFactor = 1; }
       if (there) { if (spill > 0.5) g.mistakes++; break; } g.oops('glass'); g.burst(g.hero.pos.clone().setY(1.2), '#e6eda0', 40, { up: 5, spread: 4 }); g.shout('Splash!'); g.tip('Joshua', 'The cobblestones say thank you. Franz has more, back to him!'); g.task('Get a new tray from Franz'); await g.use({ x: 5.6, z: 11, label: 'New tray', r: 2.7 });
     }
-    play('bell'); g.shout('Served!'); await g.wait(0.8); g.task('Join the competition', 'On the stage'); await g.go(0, -23.4, 3);
+    play('bell'); g.shout('Served!'); await g.wait(0.8);
+    await jonas.appear(); await g.say('Jonas: What a cheerful little party. I have hidden three of the mystery bottles along the lane. No bottles, no party.', 'Rafa: Jonas, why do you do these things?', 'Jonas: Because you are all having fun. And nobody invited me. Not that I care! Smoke bomb!'); jonas.vanish();
+    const bottles = HIDDEN.map(([x, z]) => w.thing(s => { s.cyl(0.17, 0.17, 0.55, '#2f6b4f', 0, 0, 0).cyl(0.07, 0.15, 0.2, '#2f6b4f', 0, 0.36, 0).cyl(0.07, 0.07, 0.2, '#8a5bd0', 0, 0.54, 0).box(0.2, 0.26, 0.2, '#fff7e6', 0, 0, 0.08); }, x, w.height(x, z) + 0.9, z));
+    g.task('Find the 3 mystery bottles', '0 of 3, along the lane'); await g.collect(bottles.map(o => ({ o })), n => g.task('Find the 3 mystery bottles', `${n} of 3, along the lane`), 1.7); g.task('Join the competition', 'On the stage'); await g.go(0, -23.4, 3);
     await g.say('Resi: Five glasses, five grapes, no labels. And nobody drives home!', 'Alex: I have trained for this all year. With apple juice.', 'Rafa: I have the winemakers’ hints and my grandmother’s nose. Let’s go.');
-    for (;;) { const s = await tasting(g, WINES, [0, 3, 2, 4, 1]); if (s.me >= 3 && s.me >= s.best) { await g.say(`Resi: ${s.me} of 5! The winner of the Grand Blind Tasting is… Rafael from Venezuela!`, 'Joshua: Beaten in Austria by a man who drank his first Veltliner on Tuesday.', 'Rafa: Friends, I have an idea. We know wells. We know numbers. And I know a name on every door in this lane.', 'Alex: You want to open a wine bar?', 'Rafa: Better. Our own oil company. In Vienna!'); break; } await g.say(`Resi: ${s.me} of 5. Not enough to win tonight, but the bottles aren’t empty.`, 'Alex: Revenge round! Remember: pepper is Veltliner, peach is Riesling, elderflower is Muskateller, cherry is Zweigelt, blackberry is Blaufränkisch.'); }
+    for (;;) { const s = await tasting(g, WINES, [0, 3, 2, 4, 1]); if (s.me >= 3 && s.me >= s.best) { await g.say(`Resi: ${s.me} of 5! The winner of the Grand Blind Tasting is… Rafael from Venezuela!`, 'Joshua: Beaten in Austria by a man who drank his first Veltliner on Tuesday.'); await jonas.appear(); await g.say('Jonas: I demand a recount! I took part as well, and my answer “grape” was correct five times!', 'Resi: That was… not wrong. You get a consolation pretzel.', 'Jonas: A pretzel? For me? …I hate you all a little less. Smoke bomb!'); jonas.vanish(); await g.say('Rafa: Friends, I have an idea. We know wells. We know numbers. And I know a name on every door in this lane.', 'Alex: You want to open a wine bar?', 'Rafa: Better. Our own oil company. In Vienna!'); break; } await g.say(`Resi: ${s.me} of 5. Not enough to win tonight, but the bottles aren’t empty.`, 'Alex: Revenge round! Remember: pepper is Veltliner, peach is Riesling, elderflower is Muskateller, cherry is Zweigelt, blackberry is Blaufränkisch.'); }
     g.hero.carry(cup()); await g.wait(0.2); g.hero.pose = 'idle'; await g.cheer(2.6); g.hero.carry(null);
   },
 };

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { play } from '../audio';
 import type { Level } from '../engine';
 import { decline, flange, needle, pumpSpeed, wires } from '../puzzles';
+import { Villain } from '../villain';
 import { blobs, bush, flower, leafy, rnd, trail, World } from '../world';
 
 const BOSS = { name: 'Frau Huber', skin: '#e0a07e', hair: '#5a3424', style: 'long' as const, shirt: '#3d7bea', legs: '#3d7bea', outfit: 'rig' as const, pitch: 1.2, face: { brow: '#5a3424', lips: true } };
@@ -43,7 +44,7 @@ export const oil: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, [huber, franz] = w.people; const running = [0, 0, 0, 0]; let barrels = 0;
+    const w = g.world, [huber, franz] = w.people, jonas = new Villain(g); const running = [0, 0, 0, 0]; let barrels = 0;
     const beams = WELLS.map((q, i) => { const o = new THREE.Group(); o.position.set(q.x, 0, q.z); o.rotation.y = q.ry; w.group.add(o); const beam = w.thing(s => { s.box(0.42, 0.55, 6.4, q.c, 0, 0, 0.1).box(0.5, 1.9, 0.75, q.c, 0, 0.1, 3.4).box(0.52, 1.5, 0.3, q.c, 0, 0.05, 3.75).cyl(0.2, 0.2, 1.9, '#22142e', 0, -0.1, 0, 0, 0, Math.PI / 2); }, 0, 4.7, 0), crank = w.thing(s => { for (const x of [-0.95, 0.95]) s.box(0.24, 1.9, 0.5, '#4d4a57', x, -0.5, 0).box(0.34, 0.8, 1.5, '#4d4a66', x, -1.35, 0); }, 0, 1.75, -2.7), rod = w.thing(s => s.cyl(0.05, 0.05, 3, '#e8eaf2', 0, 0, 0), 0, 2.9, 3.62); o.add(beam, crank, rod);
       let a = i * 1.3; const pose = () => { beam.rotation.x = Math.sin(a) * 0.24; crank.rotation.x = a + Math.PI / 2; rod.position.y = 2.9 - Math.sin(a) * 0.75; }; pose(); g.each(dt => { a += dt * 1.9 * running[i]; pose(); }); return o; });
     void beams; const at = (i: number, x: number, y: number, z: number) => { const q = WELLS[i]; return new THREE.Vector3(q.x + x * Math.cos(q.ry) + z * Math.sin(q.ry), y, q.z - x * Math.sin(q.ry) + z * Math.cos(q.ry)); };
@@ -63,14 +64,17 @@ export const oil: Level = {
         const i = left[n];
         if (i === 0) { if (!belt) { asked = true; await g.say('Rafa: The drive belt is torn. The motor turns, but nothing moves.', 'Alex: Franz in the workshop must have a new one.'); g.task('Get a belt from Franz', 'At the orange workshop'); continue; } g.hero.carry(null); await needle(g, 'Tension the drive belt', 'Press when the needle is in the green, three times.', 3, 'Tighten', 'chain'); }
         if (i === 1) { await g.say('Joshua: The flange at the wellhead is leaking. Close it before the flowers turn black!'); await flange(g); }
-        if (i === 2) { await g.say('Alex: Sparks and smoke. The storm got the control panel.', 'Rafa: Power off first. Then we sort the wires.'); await wires(g); }
+        if (i === 2) { await g.say('Alex: Sparks and smoke. But this was no storm. Somebody has plugged every wire into the wrong socket.', 'Rafa: And left a business card. “Jonas. Better than you.” Of course.', 'Joshua: Power off first. Then we sort the wires.'); await wires(g); }
         if (i === 3) { await g.say('Rafa: Hear that? Bang… bang… The pump is running faster than the oil can flow in.', 'Joshua: That’s called fluid pound. It breaks the rods if nobody stops it.'); await pumpSpeed(g); }
         running[i] = 1; left.splice(n, 1); fixed++; play('win'); g.shout(`Well ${i + 1} is pumping!`); g.burst(at(i, 0, 5, 0), '#ffc22e', 24, { up: 6 }); if (g.hero.pose === 'carry') g.task('Bring the belt to well 1', `${fixed} of 4 are pumping`); else sub(); await g.wait(0.8);
       }
       g.task('Report to Frau Huber', 'At the field office'); await g.use({ x: 3.6, z: 7.2, label: 'Talk', r: 2.8 });
-      await g.say('Frau Huber: All four are nodding again. Beautiful! Now the hard part: Vienna wants a forecast.', 'Frau Huber: How much oil will we produce in the next ten years? You have six years of data.', 'Rafa: The pressure falls, so the rate falls. We need the decline curve. Joshua, your laptop!');
+      await g.say('Frau Huber: All four are nodding again. Beautiful! Now the hard part: Vienna wants a forecast.', 'Frau Huber: How much oil will we produce in the next ten years? You have six years of data.', 'Rafa: The pressure falls, so the rate falls. We need the decline curve. Joshua, your laptop!'); await jonas.appear();
+      await g.say('Jonas: Six years of data? Mine now. Without it your forecast is just guessing, and you are out of a job.', 'Frau Huber: That’s the consultant who promised me oil forever!', 'Rafa: Jonas! Give back the folder!');
+      await jonas.chase('Catch Jonas', 'He has the production data', [[0, 13.5], [-6, 13], [-12, 7.5], [-10.5, 0], [-6, -6], [3, -6], [11, -4], [13, 3], [13, 15], [2, 17]], ['My forecast: you won’t catch me!', 'I will send you an invoice for this!', 'This suit… *pant* …is dry-clean only!', 'Can we talk about this? Over there? Sitting down?']);
+      await g.say('Jonas: Fine, take it. You will read it wrong anyway.', 'Rafa: You could stay and help us read it.', 'Jonas: Help? I don’t know that word. Smoke bomb!'); jonas.vanish(); await g.wait(0.4);
       await decline(g);
-      await g.say('Frau Huber: Twelve years. Honest numbers, I like that. The last consultant promised me forever.', 'Rafa: Nothing lasts forever. Except paperwork.', 'Frau Huber: Ha! You three are coming to the wine tasting tonight. That’s an order.');
+      await g.say('Frau Huber: Twelve years. Honest numbers, I like that. The man in the suit promised me forever.', 'Rafa: Nothing lasts forever. Except paperwork.', 'Frau Huber: Ha! You three are coming to the wine tasting tonight. That’s an order.');
       await g.cheer();
     } finally { rise(); counter.remove(); }
   },

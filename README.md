@@ -1,14 +1,14 @@
 # Rafael's Europe Adventure
 
 A 3D adventure game for phone (landscape) and laptop, built with Three.js, TypeScript and Vite.
-Rafa from Venezuela studies in Clausthal-Zellerfeld, earns the German passport and founds an oil company in Vienna.
+Rafa from Venezuela studies in Clausthal-Zellerfeld, earns the German passport and founds an oil company in Vienna, while Jonas, a mean man in a suit, tries to stop him.
 
 - `npm ci`, then `npm run dev`: play locally
 - `npm run check`: type check
 - `npm run build`: build into `dist/`
 - `npm run single`: pack the whole game into one HTML file
 
-`src/levels/` holds one file per level, `src/puzzles.ts` the puzzles, `src/engine.ts` the story and movement, `src/world.ts` the building kit.
+`src/levels/` holds one file per level, `src/puzzles.ts` the puzzles, `src/engine.ts` the story and movement, `src/villain.ts` Jonas, `src/world.ts` the building kit.
 Progress is saved only in the player's browser. There is no server code.
 
 ## Deploy

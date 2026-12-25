@@ -3,6 +3,7 @@ import { play } from '../audio';
 import type { Level } from '../engine';
 import { channels } from '../puzzles';
 import type { Shapes } from '../shapes';
+import { Villain } from '../villain';
 import { blobs, bush, flower, pine, rnd, rock, trail, World } from '../world';
 
 /** The trail: x, z, height */
@@ -62,7 +63,7 @@ export const harz: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, heike = w.people[0]; let stamps = 0; const wheel = new THREE.Group();
+    const w = g.world, heike = w.people[0], jonas = new Villain(g); let stamps = 0; const wheel = new THREE.Group();
     const spokes = w.thing(s => { for (const x of [-0.5, 0.5]) s.add(new THREE.TorusGeometry(2.3, 0.16, 8, 26).rotateY(Math.PI / 2), '#8a5a34', x, 0, 0); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; s.box(1.2, 0.12, 0.75, '#b9713a', 0, Math.sin(a) * 2.2, Math.cos(a) * 2.2, -a); if (i < 6) s.box(0.14, 4.4, 0.16, '#6b3f22', 0.5, 0, 0, a).box(0.14, 4.4, 0.16, '#6b3f22', -0.5, 0, 0, a); } s.cyl(0.22, 0.22, 3.4, '#4d4a57', 0, 0, 0, 0, 0, Math.PI / 2); }, WHEEL.x + 0.2, w.height(WHEEL.x, WHEEL.z) + 2.3, WHEEL.z - 1.2, 0.2); wheel.add(spokes); w.group.add(wheel); w.solid(WHEEL.x + 0.2, WHEEL.z - 1.2, w.height(WHEEL.x, WHEEL.z), w.height(WHEEL.x, WHEEL.z) + 4, 0, 0.8, 2.4);
     let turning = 0; g.each(dt => { if (turning) { spokes.rotation.x += dt * turning; if (Math.random() < 0.5) g.burst(new THREE.Vector3(WHEEL.x, w.height(WHEEL.x, WHEEL.z) + 4.4, WHEEL.z + 0.5), '#8fe3ff', 1, { up: 1, spread: 1 }); } if (Math.random() < dt * 0.35) play('bird', 8 + Math.random() * 12, Math.random() * 2 - 1); });
     const stamp = async (x: number, z: number) => { await g.use({ x, z, label: 'Stamp', r: 2 }); stamps++; play('stamp'); g.shout(`Stamp ${stamps} of 3`); };
@@ -77,7 +78,8 @@ export const harz: Level = {
     g.tip('Alex', 'German engineering, built by a Venezuelan. It holds!'); g.task('Cross the bridge'); await g.go(6, 1.5, 2.2);
     g.task('Collect a stamp', '0 of 3 in the hiking book'); await stamp(3.6, 1);
     g.task('Go to the water wheel', 'Follow the trail uphill'); await g.go(19, -15.5, 3.2);
-    await g.say('Joshua: For centuries, water wheels like this one drove the pumps in the Harz silver mines.', 'Rafa: Pumps, deep holes in the ground… so you were practising for oil!', 'Alex: Somebody has twisted the channels. Can you lead the water back to the wheel?');
+    await g.say('Joshua: For centuries, water wheels like this one drove the pumps in the Harz silver mines.', 'Rafa: Pumps, deep holes in the ground… so you were practising for oil!', 'Alex: But somebody has twisted all the channels.'); await jonas.appear();
+    await g.say('Jonas: That was me. No water, no wheel. No wheel, no stamp. And without stamps you will never belong here.', 'Rafa: You climbed all the way up here for that?', 'Jonas: In a suit and leather shoes. That is how much I dislike you. Smoke bomb!'); jonas.vanish(); g.tip('Alex', 'Can you lead the water back to the wheel, Rafa?');
     await g.use({ x: 20.6, z: -14.6, label: 'Channels', r: 2.6 }); await channels(g, 'Lead the water to the wheel', 'Tap a piece to turn it. The water comes in on the left, the wheel is on the right.', 'The old wheel is turning again!'); turning = 1.3; play('jet');
     await g.wait(1.4); g.task('Collect a stamp', '1 of 3 in the hiking book'); await stamp(15.5, -19);
     g.task('Walk to the lynx forest'); await g.go(-16, -36, 4);
@@ -87,6 +89,9 @@ export const harz: Level = {
     let n = 0; const rest = [...herd]; const sub = () => g.task('Photograph 3 animals', `${n} of 3, keep your distance`); sub();
     while (rest.length) { const k = await g.useAny(rest.map(a => ({ x: 0, z: 0, follow: a.o, label: 'Photo', r: 10 }))), a = rest[k]; if (a.flee) { g.tip('Joshua', 'Blurry. Wait until it stands still.'); continue; } g.hero.yaw = Math.atan2(a.o.position.x - g.hero.pos.x, a.o.position.z - g.hero.pos.z); g.flash(); a.seen = true; rest.splice(k, 1); n++; g.shout(`Got ${a.name}!`); sub(); }
     off(); g.task('Climb to the summit', 'Follow the trail'); g.tip('Rafa', 'One lynx, one deer, one very grumpy pig.'); await g.go(-1.5, -83, 3.5);
+    await jonas.appear(); await g.say('Jonas: Looking for the last stamp? It is in my jacket. Rules are rules: no stamp, no summit!', 'Joshua: He climbed a mountain in leather shoes. He won’t run for long. Go, Rafa!');
+    await jonas.chase('Catch Jonas', 'He has the summit stamp', [[2, -79], [9, -80], [9.5, -87], [4, -87.5], [-1.5, -86.5], [-4, -79.5]], ['Too slow! My grandmother hikes faster!', 'Running is forbidden up here! Except for me!', 'I could do this all day! *pant*', 'Time out! My shoes are killing me!']);
+    await g.say('Jonas: Take your ridiculous stamp. I will write a complaint. Three pages.', 'Rafa: Do you want to be in the group photo?', 'Jonas: …With you? Never. Is my tie straight? NEVER! Smoke bomb!'); jonas.vanish();
     g.task('Collect the last stamp', '2 of 3 in the hiking book'); await stamp(-5.2, -81);
     await g.say('Rafa: Up here you can see everything. And nothing. Is that fog or Lower Saxony?', 'Alex: Both. The summit is foggy on most days of the year, so today you’re lucky.', 'Joshua: Group photo! Everybody say “Käsekuchen”!');
     // Group photo

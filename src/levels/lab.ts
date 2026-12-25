@@ -2,16 +2,17 @@ import * as THREE from 'three';
 import { play } from '../audio';
 import type { Level } from '../engine';
 import { mudMixer, quiz } from '../puzzles';
+import { Villain } from '../villain';
 import { flower, leafy, rnd, tiles, World } from '../world';
 
-const PROF = { name: 'Prof. Bergmann', skin: '#e0a58a', hair: '#e8e6ee', style: 'bun' as const, shirt: '#ffffff', legs: '#4a4568', accent: '#8a5bd0', outfit: 'lab' as const, pitch: 1.25, face: { brow: '#b9b4c6', glasses: true, lips: true, old: true } };
+const PROF = { name: 'Prof. Ganzer', skin: '#e0a58a', hair: '#d9d6e2', style: 'short' as const, shirt: '#ffffff', legs: '#4a4568', accent: '#38808c', outfit: 'lab' as const, pitch: 0.85, face: { brow: '#b9b4c6', glasses: true, old: true } };
 const TECH = { name: 'Uwe', skin: '#d99a78', hair: '#b06a34', style: 'none' as const, shirt: '#3d7bea', legs: '#2f4a8c', outfit: 'casual' as const, hat: 'cap' as const, accent: '#3d7bea', pitch: 0.7, face: { brow: '#b06a34', beard: 'moustache' as const } };
 /** Core stands: sandstone, limestone, loose sand */
 const CORES = [{ x: -16.5, z: -9.5, c: '#e2a94f' }, { x: 15, z: -13.4, y: 2.6, c: '#c9c4d6' }, { x: 5.5, z: 7.5, c: '#d8703a' }];
 const VALVES = [{ x: 9, z: -8.2, c: '#e2452f', n: 'red' }, { x: 3, z: -14.4, y: 2.6, c: '#ffc22e', n: 'yellow' }, { x: -9, z: -8.2, c: '#3d7bea', n: 'blue' }];
 
 export const lab: Level = {
-  id: 'lab', title: 'The Laboratory', place: 'Clausthal-Zellerfeld', world: 1, outfit: 'casual', tune: 'harz', intro: 'First day at the university. Help the professor before the pressure gets out of hand.',
+  id: 'lab', title: 'The Laboratory', place: 'Clausthal-Zellerfeld', world: 1, outfit: 'casual', tune: 'harz', intro: 'First day at the university. Help Prof. Ganzer, and watch out for a certain Jonas.',
   build() {
     const w = new World({ top: '#4aa8ea', bottom: '#d9f1ff', sun: '#fff3d6', power: 2.5, ambient: 1.8, ground: '#b9d0a0', from: [22, 34, 20], hills: '#6fa58c' }), S = w.S, r = rnd(4);
     w.bounds = { x0: -27, x1: 27, z0: -18.5, z1: 46 }; w.surface = (x, z, y) => (y > 1 ? 'steel' : z < 14 ? 'stone' : Math.abs(x) < 4 || z > 38 ? 'stone' : 'grass'); w.start = { x: 0, z: 42, yaw: Math.PI };
@@ -62,7 +63,7 @@ export const lab: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, [prof, uwe] = w.people;
+    const w = g.world, [prof, uwe] = w.people, jonas = new Villain(g);
     const wheels = VALVES.map(v => { const o = w.thing(s => { s.add(new THREE.TorusGeometry(0.42, 0.09, 8, 18), v.c); for (const a of [0, Math.PI / 2]) s.box(0.8, 0.09, 0.07, v.c, 0, 0, 0, 0, 0, a); }, v.x, (v.y ?? 0) + 1.15, v.z + 0.42); return o; });
     const cores = CORES.map(c => { const o = w.thing(s => { s.cyl(0.24, 0.24, 0.75, c.c, 0, 0, 0, 0, 0, 0, 14); for (const y of [-0.2, 0.05, 0.25]) s.cyl(0.25, 0.25, 0.04, '#8a5a34', 0, y, 0, 0, 0, 0, 14); }, c.x, (c.y ?? 0) + 1.3, c.z); return o; });
     g.each(() => { if (Math.random() < 0.2) g.burst(new THREE.Vector3(0, 2.2, 27), '#bfe9ff', 1, { up: 4, spread: 0.8, size: 0.09 }); });
@@ -71,8 +72,8 @@ export const lab: Level = {
     g.task('Walk to the institute', 'Go through the big door'); await g.go(0, 11, 3);
     g.task('Put on a lab coat', 'At the lockers on the left'); await g.use({ x: -18.6, z: 7.4, label: 'Get dressed', r: 2.6 });
     await g.fade(() => { for (const p of [g.hero, g.alex, g.joshua]) p.dress('lab'); }); g.tip('Joshua', 'Suits you! You look like you already failed two exams.');
-    g.task('Talk to Prof. Bergmann'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 });
-    await g.say('Prof. Bergmann: Ah, our new student! Rafael, right? I have a problem, so now you have one too.', 'Prof. Bergmann: Three rock cores went missing in my own lab. Find them and bring them to the core bench.', 'Rafa: Three rocks in a room full of rocks. No problem.', 'Alex: One is up on the gallery, I think. The stairs are in the back corners.');
+    g.task('Talk to Prof. Ganzer'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 });
+    await g.say('Prof. Ganzer: Ah, our new student! Rafael, right? I have a problem, so now you have one too.', 'Prof. Ganzer: Three rock cores went missing in my own lab. Find them and bring them to the core bench.', 'Rafa: Three rocks in a room full of rocks. No problem.', 'Alex: One is up on the gallery, I think. The stairs are in the back corners.');
     g.task('Find the 3 rock cores', '0 of 3'); await g.collect(cores.map(o => ({ o })), n => g.task('Find the 3 rock cores', `${n} of 3`), 1.7);
     g.task('Measure the porosity', 'At the core bench'); await g.use({ x: -12, z: -3, label: 'Measure', r: 2.4 });
     const pic = (c: string, holes: number) => { const s = document.createElement('div'); let dots = ''; const r = rnd(holes + 3); for (let i = 0; i < holes; i++) dots += `<circle cx="${52 + r() * 96}" cy="${40 + r() * 130}" r="${3 + r() * 4}" fill="#22142e" opacity=".75"/>`; s.innerHTML = `<svg viewBox="0 0 200 200"><path d="M40 34v132c0 12 27 22 60 22s60-10 60-22V34z" fill="${c}" stroke="#22142e" stroke-width="6"/>${dots}<ellipse cx="100" cy="34" rx="60" ry="20" fill="${c}" stroke="#22142e" stroke-width="6"/></svg>`; return s.firstElementChild!; };
@@ -84,9 +85,10 @@ export const lab: Level = {
     await g.say('Rafa: The pores are the parking spaces, and the oil is the cars.', 'Joshua: Write that in the exam. Please.');
     g.task('Mix drilling mud for Uwe', 'At the tanks on the right'); await g.use({ x: 15.5, z: -1.6, label: 'Talk', r: 2.6 });
     await g.say('Uwe: Glück auf! My mud is thin as soup. If the mud is too light, the well kicks. Too heavy, and the rock cracks.', 'Rafa: So it has to be exactly right. Like the dough for arepas.', 'Uwe: Like the what?'); await mudMixer(g); uwe.pose = 'wave';
+    await jonas.appear(); await g.say('Jonas: So you are the new one. I am Jonas. Best grades, best suit, no friends. I don’t need any.', 'Rafa: Did you hide the rock cores?', 'Jonas: Naturally. And now I have turned up the flow loop. All the way. You will be on the next bus home.', 'Joshua: Jonas, you study here too. You’ll have to mop as well.', 'Jonas: In this suit? Certainly not. Smoke bomb!'); jonas.vanish(); await g.wait(0.5);
     // Alarm
     const hiss = g.each(dt => { if (Math.random() < 14 * dt) g.burst(new THREE.Vector3(0, 2.5, -9.6), '#ffffff', 2, { up: 5, spread: 1.2, size: 0.22, g: 1, life: 1 }); if (Math.random() < 1.3 * dt) play('alarm'); });
-    await g.say('Prof. Bergmann: The flow loop! The pressure is rising! Close the valves in the order of the flow!', 'Alex: Red first, then yellow up on the gallery, then blue!', 'Joshua: And hurry, or we all get a mud shower.');
+    await g.say('Prof. Ganzer: The flow loop! The pressure is rising! Close the valves in the order of the flow!', 'Alex: Red first, then yellow up on the gallery, then blue!', 'Joshua: And hurry, or we all get a mud shower.');
     let left = 75, next = 0, lost = false; g.speedFactor = 1.15;
     const clock = g.each(dt => { if (g.frozen) return; left -= dt; g.timer(left, 15); if (left <= 0) { left = 75; lost = true; g.oops('boom'); g.burst(new THREE.Vector3(0, 3, -9.6), '#8a5a34', 90, { up: 9, spread: 7, size: 0.25, life: 1.4 }); g.shout('Mud shower!'); g.tip('Joshua', 'I washed this shirt yesterday. The pump starts again, one more try!'); } });
     const names = ['Close the RED valve', 'Close the YELLOW valve', 'Close the BLUE valve'];
@@ -96,8 +98,8 @@ export const lab: Level = {
       play('chain'); let a = 0; const spin = wheels[k]; const off = g.each(dt => { a += dt; spin.rotation.z += dt * 9; if (a > 1) off(); }); next++;
     }
     hiss(); clock(); g.timer(null); g.speedFactor = 1; play('good'); g.shout('Pressure is down!'); await g.wait(1);
-    g.task('Report to Prof. Bergmann'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 }); prof.pose = 'wave';
-    await g.say(`Prof. Bergmann: ${lost ? 'A little messy, but the lab still stands. Well done!' : 'Not a drop spilled! I have seen professors do worse.'}`, 'Prof. Bergmann: Here is your lab certificate. Now get some fresh air, all three of you. The Harz is waiting.', 'Alex: Hiking tomorrow, six in the morning!', 'Rafa: Six? In the morning? On purpose?');
+    g.task('Report to Prof. Ganzer'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 }); prof.pose = 'wave';
+    await g.say(`Prof. Ganzer: ${lost ? 'A little messy, but the lab still stands. Well done!' : 'Not a drop spilled! I have seen professors do worse.'}`, 'Prof. Ganzer: So it was Jonas. Clever, but he puts all his talent into nonsense. Keep an eye on him.', 'Prof. Ganzer: Here is your lab certificate. Now get some fresh air, all three of you. The Harz is waiting.', 'Alex: Hiking tomorrow, six in the morning!', 'Rafa: Six? In the morning? On purpose?');
     await g.cheer();
   },
 };

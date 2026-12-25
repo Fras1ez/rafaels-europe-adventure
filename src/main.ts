@@ -49,7 +49,7 @@ function drawMap() {
   el.append(card, bar);
 }
 function toggleSound() { save.mute = !muted; setMuted(save.mute); store(); $('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`; }
-function credits() { const e = $('endcard'); e.replaceChildren(h('h1', 'Credits'), h('p', 'Starring Rafa, Alex and Joshua.'), h('p.fine', 'Sounds: Kenney “Impact Sounds” and CC0 collections from OpenGameArt. “Oculus Audio Pack 01” by Oculus VR, LLC, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0), trimmed, pitched and mixed. Music composed for this game. 3D engine: three.js (MIT). Fonts: Lilita One, Nunito (OFL).'), btn('Back', toMap, 'big')); setMode('end'); }
+function credits() { const e = $('endcard'); e.replaceChildren(h('h1', 'Credits'), h('p', 'Starring Rafa, Alex and Joshua, with Jonas as the villain.'), h('p.fine', 'Sounds: Kenney “Impact Sounds” and CC0 collections from OpenGameArt. “Oculus Audio Pack 01” by Oculus VR, LLC, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0), trimmed, pitched and mixed. Music composed for this game. 3D engine: three.js (MIT). Fonts: Lilita One, Nunito (OFL).'), btn('Back', toMap, 'big')); setMode('end'); }
 async function toMap() { setMode('map'); drawMap(); playTune('title'); }
 
 // ---------- Playing ----------
