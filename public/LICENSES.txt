@@ -1,0 +1,5 @@
+Sounds (cut, mixed and edited):
+- Kenney "Impact Sounds" (kenney.nl) and CC0 sound collections from OpenGameArt, all CC0.
+- "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Changed for this game: trimmed, pitched and mixed.
+Fonts: Lilita One, Nunito (SIL Open Font License). 3D engine: three.js (MIT).
