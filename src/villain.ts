@@ -23,16 +23,21 @@ export class Villain {
     p.yaw = Math.atan2(h.x - p.pos.x, h.z - p.pos.z); p.pose = 'idle'; p.speed = 0; p.root.visible = true; this.puff(); await g.wait(0.5);
   }
   vanish() { this.puff(); this.p.root.visible = false; }
-  /** He runs in a circle through the points until the player catches him. He gets tired, so everyone manages it. */
-  async chase(task: string, sub: string, path: [number, number][], taunts: string[]) {
-    const { g, p } = this, w = g.world; let i = 0, tired = 0, taunt = 3, said = 0, caught = false; g.task(task, sub); g.shout('Catch him!'); g.yaw = Math.atan2(p.pos.x - g.hero.pos.x, p.pos.z - g.hero.pos.z);
+  /** He runs round the points until the player catches him. He slips away a few times (dodges) and turns round when cut off, but slowly gets tired, so everyone manages it. */
+  async chase(task: string, sub: string, path: [number, number][], taunts: string[], dodges: number) {
+    const { g, p } = this, w = g.world; let i = 0, dir = 1, sprint = 0, tired = 0, taunt = 3, said = 0, caught = false; const n = path.length;
+    // Next point in the direction that leads away from the player
+    const away = () => { const far = (k: number) => { const [x, z] = path[(i + k + n) % n], ax = x - p.pos.x, az = z - p.pos.z, bx = g.hero.pos.x - p.pos.x, bz = g.hero.pos.z - p.pos.z; return -(ax * bx + az * bz) / ((Math.hypot(ax, az) || 1) * (Math.hypot(bx, bz) || 1)); }; if (far(-dir) > far(dir) + 0.3) dir = -dir; i = (i + dir + n) % n; };
+    g.task(task, sub); g.shout('Catch him!'); g.yaw = Math.atan2(p.pos.x - g.hero.pos.x, p.pos.z - g.hero.pos.z);
     const run = g.each(dt => {
       if (g.frozen || caught) { p.speed = 0; return; }
-      const d = Math.hypot(p.pos.x - g.hero.pos.x, p.pos.z - g.hero.pos.z); if (d < 1.5 && Math.abs(p.pos.y - g.hero.pos.y) < 2 && tired > 1.5) { caught = true; return; }
+      const d = Math.hypot(p.pos.x - g.hero.pos.x, p.pos.z - g.hero.pos.z); const near = Math.abs(p.pos.y - g.hero.pos.y) < 2; sprint -= dt;
+      if (d < 2.1 && near && dodges > 0 && sprint < -0.5) { dodges--; sprint = 1; away(); for (const c of SMOKE) g.burst(p.pos.clone().setY(p.pos.y + 0.5), c, 6, { up: 2, spread: 2, size: 0.3, g: 0.5, life: 0.8 }); play('throw'); g.shout('Slipped away!', 0.9); }
+      else if (d < 1.5 && near && !dodges && sprint < 0) { caught = true; return; }
       tired += dt; if ((taunt -= dt) < 0) { taunt = 7; g.tip('Jonas', taunts[said++ % taunts.length], 3.5); }
       // Far ahead: he stops and waves
       if (d > 11) { p.speed = 0; p.pose = 'wave'; p.yaw = turn(p.yaw, Math.atan2(g.hero.pos.x - p.pos.x, g.hero.pos.z - p.pos.z), dt * 8); return; }
-      p.pose = 'idle'; const v = Math.max(3.8, 8.8 - tired * 0.24), [x, z] = path[i], dx = x - p.pos.x, dz = z - p.pos.z, l = Math.hypot(dx, dz); if (l < 0.8) { i = (i + 1) % path.length; return; }
+      p.pose = 'idle'; const v = sprint > 0 ? 11.5 : Math.max(4, 8.8 - tired * 0.19), [x, z] = path[i], dx = x - p.pos.x, dz = z - p.pos.z, l = Math.hypot(dx, dz); if (l < 0.8) { away(); return; }
       p.pos.x += (dx / l) * v * dt; p.pos.z += (dz / l) * v * dt; p.speed = v; p.yaw = turn(p.yaw, Math.atan2(dx, dz), dt * 9); p.pos.y = w.resolve(p.pos, 0.4, 2.1);
     });
     try { await g.useAny([{ x: p.pos.x, z: p.pos.z, follow: p.root, label: '', r: -1 }], () => caught); } finally { run(); }
