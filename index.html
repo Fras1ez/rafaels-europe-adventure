@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rafael's Europe Adventure</title>
+<meta name="claude:search" content="Rafael's Europe Adventure, a colourful low-poly third-person 3D adventure game in English. Rafa from Venezuela moves to Clausthal-Zellerfeld to study and travels on to Austria with his friends Alex and Joshua. Six story levels with quests: a laboratory, a Harz mountain hike, snow with a sledge run and a written petroleum engineering exam, an oilfield with broken wells and a production forecast, a wine tasting, and founding an oil company in Vienna. Played in landscape on a phone or with keyboard and mouse.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- web --><link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./app.webmanifest">
+<meta property="og:title" content="Rafael’s Europe Adventure">
+<meta property="og:description" content="From Venezuela to Clausthal to Vienna: a 3D adventure in six levels.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fras1ez.github.io/rafaels-europe-adventure/">
+<meta property="og:image" content="https://fras1ez.github.io/rafaels-europe-adventure/preview.jpg">
+<meta name="twitter:card" content="summary_large_image"><!-- /web -->
+<meta name="theme-color" content="#22142e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rafael's Europe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script type="module" crossorigin src="./assets/index-B3BS6vVw.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BmJXibub.css">
+</head>
+<body data-mode="load">
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="hud">
+    <div id="touch"></div>
+    <div id="task" hidden><b id="tasktext"></b><span id="tasksub"></span></div>
+    <div id="timer" hidden></div>
+    <div id="count"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="9" ry="4.500" fill="#ffe2a0"/><path d="M3 10h18v3H3z" fill="#ffb01f"/><path d="M3 13h18c0 4-4 6-9 6s-9-2-9-6z" fill="#ffe2a0"/><circle cx="9" cy="7.500" r="1.200" fill="#c07a34"/><circle cx="14" cy="8.500" r="1.200" fill="#c07a34"/></svg><b id="arepas">0/6</b></div>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <div id="pointer" hidden><i></i><b id="dist"></b></div>
+    <div id="banner" aria-live="polite"></div>
+    <div id="tip" hidden></div>
+    <div id="stick"><div id="knob"></div></div>
+    <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg></button>
+    <button id="act" hidden><span id="actlabel"></span></button>
+  </div>
+  <div id="talk" hidden><div class="box"><i id="talkpic"></i><div><b id="talkname"></b><p id="talktext"></p></div><em>▼</em></div></div>
+  <div id="panelwrap"><div id="panel" hidden></div></div>
+  <div id="flash"></div><div id="fade"></div>
+
+  <main id="title"><h1><span>Rafael’s</span> Europe Adventure</h1><p>From Venezuela to Clausthal to Vienna</p><button id="start" class="big" disabled>Packing the suitcase …</button></main>
+  <section id="map"></section>
+  <div id="paused" class="sheet"><div><h1>Pause</h1><p id="pausetask"></p><button id="resume" class="big">Continue</button><div class="two"><button id="restart">Restart level</button><button id="quit">To the map</button></div><button id="mute">Sound: on</button></div></div>
+  <div id="ended" class="sheet"><div id="endcard"></div></div>
+</div>
+</body>
+</html>
