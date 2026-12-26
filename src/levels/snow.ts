@@ -75,6 +75,7 @@ export const snow: Level = {
     g.task('Go to the church square'); await g.go(0, 5, 3);
     await g.say('Mara: Halt! Nobody crosses this square without a snowball fight. Old Clausthal tradition!', 'Rafa: Since when?', 'Ole: Since about five minutes ago.', 'Alex: Three hits each and they give up. Watch out, they throw back!');
     // Snowball fight
+    await g.attempt('Win the snowball fight', 'Hit Mara, Ole and their friend three times each. Turn towards someone and press Throw. Keep moving, because their snowballs slow you down.', async () => {
     type Ball = { m: THREE.Mesh; v: THREE.Vector3; mine: boolean; life: number }; const balls: Ball[] = [], hits = [0, 0, 0], cool = [1.2, 2, 2.8]; let reload = 0, stun = 0; const total = 9;
     rivals.forEach(p => { p.root.userData.home = p.pos.x; });
     const toss = (from: Person, to: THREE.Vector3, mine: boolean, spread: number) => { const m = new THREE.Mesh(ballGeo, ballMat); m.castShadow = true; m.position.set(from.pos.x + Math.sin(from.yaw) * 0.4, from.pos.y + 1.9, from.pos.z + Math.cos(from.yaw) * 0.4); const d = to.clone().sub(m.position), flat = Math.hypot(d.x, d.z), t = Math.max(0.3, flat / (mine ? 21 : 13)); const v = new THREE.Vector3(d.x / t + (Math.random() - 0.5) * spread, d.y / t + 0.5 * 12 * t, d.z / t + (Math.random() - 0.5) * spread); w.group.add(m); balls.push({ m, v, mine, life: 3 }); from.throwing = 1; play('throw'); };
@@ -93,12 +94,15 @@ export const snow: Level = {
         else if (Math.hypot(g.hero.pos.x - p.x, g.hero.pos.z - p.z) < 0.7 && p.y < g.hero.pos.y + 2.3 && p.y > g.hero.pos.y) { gone = true; stun = 0.9; g.mistakes += 0.25; play('thud'); g.shout('Brrr!', 0.7); }
         if (gone) { g.burst(p, '#ffffff', 9, { up: 2.4, spread: 2 }); b.m.removeFromParent(); balls.splice(i, 1); } }
     });
-    await g.until(() => hits.every(h => h >= 3)); g.tool = null; g.speedFactor = 1; await g.wait(0.8); fight(); balls.forEach(b => b.m.removeFromParent()); rivals.forEach(p => { p.pose = 'wave'; p.speed = 0; });
+    await g.until(() => hits.every(h => h >= 3)); g.tool = null; g.speedFactor = 1; await g.wait(0.8); fight(); g.speedFactor = 1; balls.forEach(b => b.m.removeFromParent()); rivals.forEach(p => { p.pose = 'wave'; p.speed = 0; });
+    });
     await g.say('Ole: Mercy! We surrender! Who taught you to throw like that?', 'Rafa: Baseball. In Venezuela that comes before walking.', 'Mara: Respect. Here, take our sledge. It’s the fastest way to the university.'); await jonas.appear();
     await g.say('Jonas: The fastest way to a 5.0. I have thrown your exam notes all over the sledge run.', 'Alex: Those took us three weeks!', 'Jonas: Three weeks? How sad. I also put snowmen on the track. Drive carefully. Or don’t. Smoke bomb!'); jonas.vanish();
     g.task('Get on the sledge', 'In front of the church'); const sled = w.thing(sledge, 0, 0, -8, 0); await g.use({ x: 0, z: -8, label: 'Sledge!', r: 2.6 });
     // Sledge run
-    const need = 8; let got = 0;
+    const need = 8;
+    await g.attempt('Sledge to the university', 'Steer left and right and collect at least 8 of your exam notes on the way down. Avoid the trees and snowmen, they slow you down. The blue ramps make you jump.', async () => {
+    let got = 0; for (const p of (w.group.userData.papers ?? []) as { o: THREE.Group }[]) p.o.removeFromParent();
     await g.fade(() => { hill.group.add(sled); });
     for (;;) {
       got = 0; const papers = NOTES.map(p => { const o = new THREE.Group(), s = hillPaper(); o.add(s); o.position.set(p.x, hill.height(p.x, p.z) + 1.2, p.z); hill.group.add(o); return { o, ...p, on: true }; });
@@ -121,10 +125,11 @@ export const snow: Level = {
       if (got >= need) { g.shout(`${got} notes collected!`); await g.wait(1); g.frozen--; break; }
       play('bad'); g.shout('Too few notes!'); await g.wait(1.2); g.tip('Joshua', `Only ${got} notes. Without them the exam gets tough. Once more from the top!`); g.mistakes++; await g.fade(end);
     }
+    }, false);
     // Exam
     g.frozen++; const ex = centre(60 + LEN - 12); g.film = cam => { const y0 = hill.height(ex, 60 + LEN + 2); cam.position.set(ex + 2, y0 + 1.9, 60 + LEN - 5.5); cam.lookAt(ex, y0 + 1.1, 60 + LEN + 2); }; [g.hero, g.alex, g.joshua].forEach((p, i) => { p.pose = 'idle'; p.pos.set(ex + (1 - i) * 1.4, hill.height(ex, 60 + LEN + 2), 60 + LEN + 2); p.yaw = Math.PI - 0.5; });
     g.task('Take the written exam', 'At least 5 of 8 correct'); await g.wait(1); await g.say('Alex: Made it. Two minutes to go!', 'Joshua: Breathe, Rafa. Each of us can help you exactly once.', 'Rafa: Snowballs, sledge, exam. In that order. I love this country.');
-    for (;;) { const res = await exam(g, paper(), 5); if (res.right >= 5) { await g.say(`Rafa: A ${res.grade}! Is that good? In Venezuela, twenty is good!`, 'Alex: In Germany 1.0 is the best and 5.0 means see you next year. You passed!');
+    for (;;) { const res = await g.attempt('Take the written exam', 'Answer 8 questions, at least 5 must be right. Tap a number to jump to a question. Alex can rule out two answers once and Joshua can give one hint. Starting again gives you a new exam.', () => exam(g, paper(), 5), false); if (res.right >= 5) { await g.say(`Rafa: A ${res.grade}! Is that good? In Venezuela, twenty is good!`, 'Alex: In Germany 1.0 is the best and 5.0 means see you next year. You passed!');
       const seat = new THREE.Vector3(ex - 3, hill.height(ex - 3, 60 + LEN + 2.4), 60 + LEN + 2.4); await jonas.appear(seat); jonas.p.yaw = Math.PI - 0.2; await g.say('Jonas: A 5.0? Me? Impossible! I copied every single answer from the man next to me!', 'Joshua: Jonas, that was the caretaker.', 'Jonas: Enjoy your passport, Rafael. I am going to Austria too, and I will make your life very, very complicated. Smoke bomb!'); jonas.vanish(); break; } await g.say('Joshua: Don’t worry. In Clausthal everyone has failed once. Look at the notes again. And careful, the professor mixes new questions every time.'); }
     [g.alex, g.joshua, g.hero].forEach(p => { p.pose = 'cheer'; }); play('win'); for (let i = 0; i < 4; i++) { g.confetti(); await g.wait(0.5); } g.film = null; g.drive = null; g.frozen--;
   },

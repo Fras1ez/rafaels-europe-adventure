@@ -6,11 +6,13 @@ import { HEROES, Person, portrait, type Look, type Outfit } from './people';
 import { rnd, type Mood, type World } from './world';
 import { Shapes } from './shapes';
 
-const QUIT = Symbol('quit'), $ = (id: string) => document.getElementById(id)!;
+const QUIT = Symbol('quit'), AGAIN = Symbol('again'), $ = (id: string) => document.getElementById(id)!;
 const RUN = 7.4, JUMP = 8.6, GRAVITY = 23;
 export interface Spot { x: number; z: number; y?: number; label: string; r?: number; /** seconds to keep pressing */ hold?: number; follow?: THREE.Object3D; hidden?: boolean; name?: string }
 interface Live extends Spot { pos: THREE.Vector3; mark: THREE.Object3D; used: boolean; progress: number }
 export interface Level { id: string; title: string; place: string; world: 1 | 2; outfit: Outfit; tune: 'harz' | 'wien'; intro: string; build(): World; run(g: Game): Promise<void> }
+/** A question or task that can be stopped and started again on its own */
+export interface Attempt { title: string; how: string; /** The player may walk away and come back */ canLeave: boolean }
 export interface Result { mistakes: number; arepas: number; total: number; seconds: number }
 
 /** Runs one level: movement, friends, conversations, tasks and effects. Levels are written as a story with await. */
@@ -20,6 +22,7 @@ export class Game {
   /** > 0: player stands still (conversation, puzzle, film) */ frozen = 0; speedFactor = 1; drive: ((dt: number, x: number, y: number) => void) | null = null;
   /** Replaces the follow camera, e.g. for the sledge or a group photo */ film: ((cam: THREE.PerspectiveCamera, dt: number) => void) | null = null;
   tool: { label: string; use: () => void; ready: () => boolean } | null = null;
+  /** The question or task that is running, and what its Stop button does */ now: Attempt | null = null; onStop = () => {}; private leaving = false; private older = new Set<unknown>();
   friendsFollow = true; safe = new THREE.Vector3();
   private vy = 0; private ground = true; private coyote = 0; private stepT = 0; private idleLook = 9; private camDist = 6; private talkers: Person[] = []; private still = 0;
   private waits = new Set<{ check: (dt: number) => boolean; ok: () => void; no: (e: unknown) => void }>(); private spots = new Set<Live>(); private each_ = new Set<(dt: number) => void>();
@@ -49,7 +52,7 @@ export class Game {
   async load(level: Level) {
     this.stop(); await new Promise(r => setTimeout(r)); // let cancelled story lines tidy up first
     this.world = level.build(); const w = this.world.flush(); this.scene.add(w.group); this.setMood(w.mood);
-    this.mistakes = this.arepas = this.seconds = 0; this.speedFactor = 1; this.friendsFollow = true; this.frozen = 0; this.pitch = -0.2; this.drive = this.film = null; this.tool = null;
+    this.mistakes = this.arepas = this.seconds = 0; this.speedFactor = 1; this.friendsFollow = true; this.frozen = 0; this.pitch = -0.2; this.drive = this.film = null; this.tool = null; this.now = null;
     for (const p of [this.hero, this.alex, this.joshua]) { p.carry(null); p.dress(level.outfit); p.pose = 'idle'; p.root.visible = true; p.root.scale.setScalar(1); p.root.rotation.set(0, 0, 0); p.throwing = 0; }
     this.place(w.start.x, w.start.z, w.start.yaw);
     this.items = w.arepas.map(p => { const o = arepa(); o.position.copy(p); o.position.y = (p.y ? w.floor(p.x, p.y, p.z) : w.height(p.x, p.z)) + 0.75; w.group.add(o); return { o, pos: o.position }; });
@@ -74,6 +77,34 @@ export class Game {
   // ---------- Story tools ----------
   until(check: (dt: number) => boolean): Promise<void> { return new Promise((ok, no) => this.waits.add({ check, ok, no })); }
   wait(s: number) { return this.until(dt => (s -= dt) <= 0); }
+  /** Runs a question or task that can be started again without losing the rest of the level; body must set up everything it changes, apart from what remember() covers */
+  async attempt<T>(title: string, how: string, body: () => Promise<T>, canLeave = true): Promise<T> {
+    const restore = this.remember(), older = new Set<unknown>(this.waits);
+    try {
+      for (;;) {
+        this.now = { title, how, canLeave }; this.older = older;
+        try { return await body(); } catch (e) { if (e !== AGAIN) throw e; }
+        restore(); this.now = null; const p = this.hero.pos;
+        if (this.leaving) { this.task(title, 'Stopped. Come back when you are ready'); await this.use({ x: p.x, z: p.z, y: p.y, label: 'Start again', r: 2.6 }); restore(); }
+        await this.say(`Alex: Once more from the start! ${how}`);
+      }
+    } finally { this.now = null; }
+  }
+  /** Stops the running attempt; it starts again at once, or when the player comes back to it */
+  again(leave: boolean) { if (!this.now) return; this.leaving = leave && this.now.canLeave; for (const w of [...this.waits]) if (!this.older.has(w)) { this.waits.delete(w); w.no(AGAIN); } }
+  /** Notes how everything stands and returns a function that puts it back. Mistakes and arepas found stay. */
+  private remember() {
+    const w = this.world, cast = [this.hero, this.alex, this.joshua, ...w.people].map(p => ({ p, pos: p.pos.clone(), yaw: p.yaw, pose: p.pose })), things = new Map(w.group.children.map(o => [o, o.visible])), solids = w.solids.map(s => ({ s, was: { ...s } })), each = new Set(this.each_);
+    const { frozen, speedFactor, drive, film, tool, friendsFollow, yaw, pitch } = this, cam = this.camera.position.clone(), held = [...this.hero.tray.children], text = $('tasktext').textContent!, sub = $('tasksub').textContent!;
+    return () => {
+      Object.assign(this, { frozen, speedFactor, drive, film, tool, friendsFollow, yaw, pitch }); this.camera.position.copy(cam); this.vy = 0; this.hero.carry(null); if (held.length) this.hero.tray.add(...held);
+      for (const c of cast) { c.p.pos.copy(c.pos); c.p.yaw = c.yaw; c.p.pose = c.pose; c.p.speed = 0; } this.safe.copy(this.hero.pos);
+      for (const o of [...w.group.children]) if (things.has(o)) o.visible = things.get(o)!; else o.removeFromParent();
+      w.solids.length = solids.length; solids.forEach(({ s, was }, i) => { w.solids[i] = Object.assign(s, { off: undefined }, was); });
+      for (const f of this.each_) if (!each.has(f)) this.each_.delete(f);
+      this.timer(null); $('tip').hidden = true; this.task(text, sub); document.body.classList.toggle('busy', this.frozen > 0); this.input.reset();
+    };
+  }
   each(fn: (dt: number) => void) { this.each_.add(fn); return () => { this.each_.delete(fn); }; }
   private who(name: string): { look: Look; person?: Person } { const p = [this.hero, this.alex, this.joshua, ...this.world.people].find(q => q.name === name); if (!p) throw new Error(`Nobody called ${name}`); return { look: p.look, person: p }; }
   /** Conversation; every line starts with the speaker: "Alex: Hello!" */
@@ -122,12 +153,13 @@ export class Game {
     const left = things.map((q, i) => ({ ...q, i, y0: q.o.position.y, l: q.mark === false ? null : this.add({ x: q.o.position.x, z: q.o.position.z, y: q.o.position.y - 0.6, label: '', r: -1 }) })); let n = 0;
     const off = this.each(() => { for (const q of left) { q.o.rotation.y += 0.03; q.o.position.y = q.y0 + Math.sin(this.t * 3 + q.i) * 0.1; } });
     try { await this.until(() => { for (let i = left.length - 1; i >= 0; i--) { const q = left[i], p = q.o.position, h = this.hero.pos; if (Math.hypot(p.x - h.x, p.z - h.z) < r && Math.abs(p.y - h.y - 0.8) < 1.9) { left.splice(i, 1); if (q.l) this.drop(q.l); q.o.visible = false; play('pick'); this.burst(p, '#ffc22e', 8); each(++n, q.i); } } return !left.length || giveUp(); }); return !left.length; }
-    finally { off(); left.forEach(q => q.l && this.drop(q.l)); }
+    finally { off(); left.forEach(q => { q.o.position.y = q.y0; if (q.l) this.drop(q.l); }); }
   }
   /** Opens a sheet over the game; build fills it and calls done with the result */
   async panel<T>(build: (el: HTMLElement, done: (v: T) => void) => void): Promise<T> {
     const el = $('panel'); let out: { v: T } | null = null; this.frozen++; document.body.classList.add('busy'); el.replaceChildren(); el.hidden = false; el.className = ''; this.input.reset();
-    try { build(el, v => { out ??= { v }; }); await this.until(() => !!out); return out!.v; } finally { this.frozen--; el.hidden = true; el.replaceChildren(); el.className = ''; if (!this.frozen) document.body.classList.remove('busy'); this.input.reset(); }
+    const stop = document.createElement('button'); stop.className = 'leave'; stop.textContent = 'Stop'; stop.onclick = () => this.onStop(); const keep = () => { if (this.now && stop.parentNode !== el) el.append(stop); };
+    try { build(el, v => { out ??= { v }; }); keep(); await this.until(() => { keep(); return !!out; }); return out!.v; } finally { this.frozen--; el.hidden = true; el.replaceChildren(); el.className = ''; if (!this.frozen) document.body.classList.remove('busy'); this.input.reset(); }
   }
   async fade(mid: () => void | Promise<void>) { const f = $('fade'); f.classList.add('on'); this.frozen++; try { await this.wait(0.45); await mid(); await this.wait(0.2); } finally { this.frozen--; f.classList.remove('on'); } }
   /** Headline across the picture */

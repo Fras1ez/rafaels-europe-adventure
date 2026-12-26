@@ -24,7 +24,10 @@ export class Villain {
   }
   vanish() { this.puff(); this.p.root.visible = false; }
   /** He runs round the points until the player catches him. He slips away a few times (dodges) and turns round when cut off, but slowly gets tired, so everyone manages it. */
-  async chase(task: string, sub: string, path: [number, number][], taunts: string[], dodges: number) {
+  chase(task: string, sub: string, path: [number, number][], taunts: string[], slips: number) {
+    return this.g.attempt(task, 'Run after Jonas until you touch him. When you get close he slips away in a puff of smoke, but only a few times, and he gets tired. Cut him off instead of running behind him.', () => this.hunt(task, sub, path, taunts, slips));
+  }
+  private async hunt(task: string, sub: string, path: [number, number][], taunts: string[], dodges: number) {
     const { g, p } = this, w = g.world; let i = 0, dir = 1, sprint = 0, tired = 0, taunt = 3, said = 0, caught = false; const n = path.length;
     // Next point in the direction that leads away from the player
     const away = () => { const far = (k: number) => { const [x, z] = path[(i + k + n) % n], ax = x - p.pos.x, az = z - p.pos.z, bx = g.hero.pos.x - p.pos.x, bz = g.hero.pos.z - p.pos.z; return -(ax * bx + az * bz) / ((Math.hypot(ax, az) || 1) * (Math.hypot(bx, bz) || 1)); }; if (far(-dir) > far(dir) + 0.3) dir = -dir; i = (i + dir + n) % n; };

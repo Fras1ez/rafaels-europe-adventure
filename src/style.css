@@ -102,3 +102,7 @@ body:not(.touch) #act::after { content: " E"; margin-left: 9px; font: 900 13px N
 .slot.free button { flex: 1; background: transparent; border-style: dashed; } .slot .danger { background: var(--red); color: #fff; } .players .fine, .naming .fine { text-align: center; }
 .sheet > .naming { align-self: start; } .naming input { width: 100%; font: 900 20px Nunito, sans-serif; height: 46px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; touch-action: manipulation; }
 @media (max-height: 400px) { .sheet > .players { gap: 4px; padding: 8px 16px; } .players h1 { font-size: 25px; } .slot button { min-height: 40px; } } @media (max-width: 400px) { .rot .sheet > .players { gap: 4px; padding: 8px 16px; } .rot .players h1 { font-size: 25px; } .rot .slot button { min-height: 40px; } }
+
+/* Stop button on questions and tasks, and what the pause sheet says about them */
+#panel { position: relative; } #panel .leave { position: absolute; top: 5px; right: 8px; min-height: 30px; padding: 0 14px; font-size: 14px; background: #fff; } #panel:has(.leave) h2 { padding-right: 84px; }
+#pausetask { font-weight: 900; } #pausehow { font-size: 15px; line-height: 1.3; } #paused > div:has(#pausehow:not([hidden])) { width: min(100%, 600px); }

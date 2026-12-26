@@ -100,8 +100,8 @@ async function passport() {
 }
 
 // ---------- Buttons ----------
-$('pause').onclick = () => pause(); $('resume').onclick = () => { setMode('play'); }; $('restart').onclick = () => void start(LEVELS.indexOf(current)); $('quit').onclick = () => { turnNo++; game.stop(); void toMap(); }; $('mute').onclick = toggleSound; $('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`;
-function pause() { if (mode !== 'play') return; setMode('pause'); $('pausetask').textContent = $('task').hidden ? '' : `Task: ${$('tasktext').textContent}`; }
+$('pause').onclick = () => pause(); $('resume').onclick = () => { setMode('play'); }; $('redo').onclick = () => { setMode('play'); game.again(false); }; $('leave').onclick = () => { setMode('play'); game.again(true); }; $('restart').onclick = () => void start(LEVELS.indexOf(current)); $('quit').onclick = () => { turnNo++; game.stop(); void toMap(); }; $('mute').onclick = toggleSound; $('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`;
+function pause() { if (mode !== 'play') return; setMode('pause'); const n = game.now; $('pausetask').textContent = n ? `Task: ${n.title}` : $('task').hidden ? '' : `Task: ${$('tasktext').textContent}`; $('pausehow').textContent = n?.how ?? ''; $('pausehow').hidden = $('pauseredo').hidden = !n; $('leave').hidden = !n?.canLeave; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 // ---------- Main loop ----------
@@ -115,7 +115,7 @@ function frame(now: number) {
 let stopped = false;
 async function boot() {
   await Promise.all([Promise.race([document.fonts.load('40px "Lilita One"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}), loadHeads({ rafa: HEROES.rafa.hair, alex: HEROES.alex.hair, joshua: HEROES.joshua.hair })]);
-  game = new Game(scene, camera, input); await game.load(lab);
+  game = new Game(scene, camera, input); game.onStop = pause; await game.load(lab);
   // Title picture: the three friends in front of the town sign
   game.frozen = 1; game.friendsFollow = false; [game.alex, game.hero, game.joshua].forEach((p, i) => { p.pos.set(-1.5 + i * 1.55, 0, 33 + (i === 1 ? 0.5 : 0)); p.yaw = -0.1; }); game.joshua.pose = 'wave';
   game.film = cam => { const a = Math.sin(game.t * 0.22) * 0.1, wide = input.w / input.h; cam.position.set(-1.6 + a * 8, 1.95, 38.9 + Math.max(0, 1.7 - wide) * 3); cam.lookAt(-1.5 - Math.min(1, Math.max(0, wide - 1.2)) * 0.7 + a * 2, 1.8, 33); };

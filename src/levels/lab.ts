@@ -84,29 +84,31 @@ export const lab: Level = {
     await g.fade(() => { for (const p of [g.hero, g.alex, g.joshua]) p.dress('lab'); }); g.tip('Joshua', 'Suits you! You look like you already failed two exams.');
     g.task('Talk to Prof. Ganzer'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 });
     await g.say('Prof. Ganzer: Ah, our new student! Rafael, right? I have a problem, so now you have one too.', 'Prof. Ganzer: Three rock cores went missing in my own lab. Find them and bring them to the core bench.', 'Rafa: Three rocks in a room full of rocks. No problem.', 'Alex: One is up on the gallery, I think. The stairs are in the back corners.');
-    g.task('Find the 3 rock cores', '0 of 3'); await g.collect(cores.map(o => ({ o })), n => g.task('Find the 3 rock cores', `${n} of 3`), 1.7);
+    g.task('Find the 3 rock cores', '0 of 3'); await g.attempt('Find the 3 rock cores', 'Three rock cores are hidden in the laboratory. Follow the yellow arrows and walk into a core to pick it up. One is up on the gallery, with stairs in the back corners.', () => { g.task('Find the 3 rock cores', '0 of 3'); return g.collect(cores.map(o => ({ o })), n => g.task('Find the 3 rock cores', `${n} of 3`), 1.7); });
     g.task('Measure the porosity', 'At the core bench'); await g.use({ x: -12, z: -3, label: 'Measure', r: 2.4 });
     const pic = (c: string, holes: number) => { const s = document.createElement('div'); let dots = ''; const r = rnd(holes + 3); for (let i = 0; i < holes; i++) dots += `<circle cx="${52 + r() * 96}" cy="${40 + r() * 130}" r="${3 + r() * 4}" fill="#22142e" opacity=".75"/>`; s.innerHTML = `<svg viewBox="0 0 200 200"><path d="M40 34v132c0 12 27 22 60 22s60-10 60-22V34z" fill="${c}" stroke="#22142e" stroke-width="6"/>${dots}<ellipse cx="100" cy="34" rx="60" ry="20" fill="${c}" stroke="#22142e" stroke-width="6"/></svg>`; return s.firstElementChild!; };
-    await quiz(g, 'Core lab', [
+    await g.attempt('Measure the porosity', 'Porosity is the share of a rock that is empty space. Divide the pore volume by the total volume. Wrong answers can be tried again.', () => quiz(g, 'Core lab', [
       { q: 'Porosity = pore volume ÷ total volume. The sandstone core has 50 cm³ in total and 10 cm³ of pores. Porosity?', a: ['5%', '20%', '40%'], ok: 1, why: '10 ÷ 50 = 0.2, so 20%. A good reservoir rock.' },
       { q: 'The limestone core: 40 cm³ in total, only 2 cm³ of pores.', a: ['5%', '20%', '80%'], ok: 0, why: '2 ÷ 40 = 0.05, so 5%. Quite tight.' },
       { q: 'Which core could hold the most oil in every cubic metre?', a: ['Loose sand with 30%', 'Limestone with 5%', 'Sandstone with 20%'], ok: 0, why: 'More pore space means more room for oil, gas or water.' },
-    ], i => pic(['#e2a94f', '#c9c4d6', '#d8703a'][i], [22, 5, 40][i]));
+    ], i => pic(['#e2a94f', '#c9c4d6', '#d8703a'][i], [22, 5, 40][i])));
     await g.say('Rafa: The pores are the parking spaces, and the oil is the cars.', 'Joshua: Write that in the exam. Please.', 'Alex: But can the cars get out? That’s called permeability. There’s an experiment for it, next to the lockers.');
     g.task('Run the flow experiment', 'At the bench near the lockers'); await g.use({ x: FLOW.x, z: FLOW.z - 1.5, label: 'Experiment', r: 2.4 });
-    await g.say('Alex: We push water through the core and measure how much comes out. Three different pressures, please.', 'Joshua: And stay below 4 bar. The rubber sleeve is older than the three of us together.'); await coreFlow(g);
-    await quiz(g, 'What does it mean?', [
+    await g.say('Alex: We push water through the core and measure how much comes out. Three different pressures, please.', 'Joshua: And stay below 4 bar. The rubber sleeve is older than the three of us together.'); await g.attempt('Run the flow experiment', 'Set the pump pressure and press Start pump. You need three tests at different pressures. Stay at 4 bar or below, otherwise the rubber sleeve leaks and the test doesn’t count.', () => coreFlow(g));
+    await g.attempt('Work out the permeability', 'Permeability tells how easily a rock lets fluids through. Multiply flow, viscosity and length, then divide by area times pressure.', () => quiz(g, 'What does it mean?', [
       { q: 'At 2 bar you measured 0.8 cm³/s. Permeability = flow × viscosity × length ÷ (area × pressure). Viscosity 1, length 5 cm, area 10 cm².', a: ['0.02 darcy', '0.2 darcy', '2 darcy'], ok: 1, why: '0.8 × 1 × 5 ÷ (10 × 2) = 0.2 darcy. A good reservoir rock.' },
       { q: 'Now thick oil instead of water: ten times as viscous, same pressure. How much flows?', a: ['Ten times as much', 'The same', 'A tenth'], ok: 2, why: 'Viscosity slows the flow down. That’s why heavy oil is hard to produce.' },
-    ]);
+    ]));
     await g.say('Rafa: So porosity is the parking spaces, and permeability is the roads.', 'Joshua: Now you sound like an engineer.');
     g.task('Mix drilling mud for Uwe', 'At the tanks on the right'); await g.use({ x: 15.5, z: -1.6, label: 'Talk', r: 2.6 });
-    await g.say('Uwe: Glück auf! My mud is thin as soup. If the mud is too light, the well kicks. Too heavy, and the rock cracks.', 'Rafa: So it has to be exactly right. Like the dough for arepas.', 'Uwe: Like the what?'); await mudMixer(g); uwe.pose = 'wave';
+    await g.say('Uwe: Glück auf! My mud is thin as soup. If the mud is too light, the well kicks. Too heavy, and the rock cracks.', 'Rafa: So it has to be exactly right. Like the dough for arepas.', 'Uwe: Like the what?'); await g.attempt('Mix drilling mud for Uwe', 'Bring density and viscosity into the green. Barite makes the mud heavy, bentonite makes it thick, water thins it out. You have 14 scoops per tank.', () => mudMixer(g)); uwe.pose = 'wave';
     await jonas.appear(); await g.say('Jonas: So you are the new one. I am Jonas. Best grades, best suit, no friends. I don’t need any.', 'Rafa: Did you hide the rock cores?', 'Jonas: Naturally. And now I have turned up the flow loop. All the way. You will be on the next bus home.', 'Joshua: Jonas, you study here too. You’ll have to mop as well.', 'Jonas: In this suit? Certainly not. Smoke bomb!'); jonas.vanish(); await g.wait(0.5);
     // Alarm
     const hiss = g.each(dt => { if (Math.random() < 14 * dt) g.burst(new THREE.Vector3(0, 2.5, -9.6), '#ffffff', 2, { up: 5, spread: 1.2, size: 0.22, g: 1, life: 1 }); if (Math.random() < 1.3 * dt) play('alarm'); });
     await g.say('Prof. Ganzer: The flow loop! The pressure is rising! Close the valves in the order of the flow!', 'Alex: Red first, then yellow up on the gallery, then blue!', 'Joshua: And hurry, or we all get a mud shower.');
-    let left = 75, next = 0, lost = false; g.speedFactor = 1.15;
+    let lost = false;
+    await g.attempt('Close the three valves', 'Close the valves in the order of the flow before the time runs out: red, then yellow up on the gallery, then blue. Walk to a valve and keep the button pressed. The stairs are in the back corners.', async () => {
+    let left = 75, next = 0; g.speedFactor = 1.15;
     const clock = g.each(dt => { if (g.frozen) return; left -= dt; g.timer(left, 15); if (left <= 0) { left = 75; lost = true; g.oops('boom'); g.burst(new THREE.Vector3(0, 3, -9.6), '#8a5a34', 90, { up: 9, spread: 7, size: 0.25, life: 1.4 }); g.shout('Mud shower!'); g.tip('Joshua', 'I washed this shirt yesterday. The pump starts again, one more try!'); } });
     const names = ['Close the RED valve', 'Close the YELLOW valve', 'Close the BLUE valve'];
     while (next < 3) {
@@ -114,7 +116,9 @@ export const lab: Level = {
       if (k !== next) { g.oops(); g.tip('Alex', `Wrong one! ${VALVES[next].n} is next.`); left -= 5; continue; }
       play('chain'); let a = 0; const spin = wheels[k]; const off = g.each(dt => { a += dt; spin.rotation.z += dt * 9; if (a > 1) off(); }); next++;
     }
-    hiss(); clock(); g.timer(null); g.speedFactor = 1; play('good'); g.shout('Pressure is down!'); await g.wait(1);
+    clock(); g.timer(null); g.speedFactor = 1;
+    });
+    hiss(); play('good'); g.shout('Pressure is down!'); await g.wait(1);
     g.task('Report to Prof. Ganzer'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 }); prof.pose = 'wave';
     await g.say(`Prof. Ganzer: ${lost ? 'A little messy, but the lab still stands. Well done!' : 'Not a drop spilled! I have seen professors do worse.'}`, 'Prof. Ganzer: So it was Jonas. Clever, but he puts all his talent into nonsense. Keep an eye on him.', 'Prof. Ganzer: Here is your lab certificate. Now get some fresh air, all three of you. The Harz is waiting.', 'Alex: Hiking tomorrow, six in the morning!', 'Rafa: Six? In the morning? On purpose?');
     await g.cheer();
