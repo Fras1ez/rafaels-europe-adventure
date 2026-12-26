@@ -38,6 +38,36 @@ export async function quiz(g: Game, title: string, qs: Question[], art?: (i: num
   });
 }
 
+/** Darcy's experiment: push water through a core at three pressures; the measured points form a straight line */
+export async function coreFlow(g: Game): Promise<void> {
+  await g.panel<void>((el, done) => {
+    el.className = 'split wide'; const SAFE = 4, NEED = 3, TIME = 2.2, rate = (p: number) => 0.4 * p, points: number[] = []; let bar = 1, left = 0, leak = false;
+    const pic = h('div.art'), note = h('p.note', 'Set a pressure and start the pump. Each test runs for 30 seconds.'), count = h('p.q');
+    const X = (p: number) => 262 + p * 34, Y = (q: number) => 192 - q * 76;
+    const draw = () => {
+      const run = left > 0 ? 1 - left / TIME : 0, ml = left > 0 ? rate(bar) * 30 * run : points.length ? rate(points[points.length - 1]) * 30 : 0, lvl = ml * 1.15, on = left > 0, all = points.length >= NEED;
+      const drops = on ? [0, 1, 2].map(i => { const k = (run * 9 + i / 3) % 1; return `<circle cx="42" cy="${112 + k * (78 - lvl)}" r="4" fill="#58c4ff"/>`; }).join('') : '', spray = on && leak ? Array.from({ length: 9 }, () => `<circle cx="${96 + Math.random() * 62}" cy="${36 + Math.random() * 30}" r="${3 + Math.random() * 3}" fill="#58c4ff"/>`).join('') : '';
+      const fill = on ? `<rect x="${158 - 64 * Math.min(1, run * 2.2)}" y="78" width="${64 * Math.min(1, run * 2.2)}" height="28" fill="#58c4ff" opacity=".6"/>` : points.length ? '<rect x="94" y="78" width="64" height="28" fill="#58c4ff" opacity=".6"/>' : '';
+      pic.replaceChildren(svg(450, 230, `<g stroke="#22142e" stroke-width="4" stroke-linejoin="round"><path d="M42 112V92H94M158 92H186" fill="none" stroke-width="7"/><rect x="180" y="62" width="44" height="60" rx="8" fill="#3d7bea"/><circle cx="202" cy="84" r="13" fill="#fff"/><path d="M202 84L${202 + Math.sin((bar - 2.5) * 0.9) * 10} ${84 - Math.cos((bar - 2.5) * 0.9) * 10}" stroke="#e2452f" stroke-width="3"/><rect x="90" y="74" width="72" height="36" rx="5" fill="#e2a94f"/></g>${fill}<g stroke="#22142e" stroke-width="4"><rect x="82" y="66" width="12" height="52" rx="4" fill="#8d93ab"/><rect x="158" y="66" width="12" height="52" rx="4" fill="#8d93ab"/></g>${spray}${drops}<path d="M18 ${194 - lvl}H66V194H18z" fill="#58c4ff"/><path d="M16 128V196H68V128" fill="none" stroke="#22142e" stroke-width="4" stroke-linejoin="round"/>${[20, 40].map(v => `<path d="M56 ${194 - v * 1.15}H66" stroke="#22142e" stroke-width="2"/>`).join('')}<text x="80" y="190" font-size="17" font-weight="900" fill="#22142e">${Math.round(ml)} ml</text><text x="126" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#22142e">core</text><text x="202" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="#22142e">pump</text>
+        <rect x="236" y="4" width="210" height="222" rx="12" fill="#22142e"/>${[0.5, 1, 1.5].map(q => `<path d="M262 ${Y(q)}H436" stroke="#4d4166" stroke-width="1.5"/><text x="257" y="${Y(q) + 4}" text-anchor="end" font-size="12" fill="#fff">${q === 1 ? '1' : q}</text>`).join('')}${[1, 2, 3, 4, 5].map(p => `<text x="${X(p)}" y="207" text-anchor="middle" font-size="12" fill="#fff">${p}</text>`).join('')}<rect x="${X(SAFE)}" y="42" width="${X(5.1) - X(SAFE)}" height="150" fill="#ff5a45" opacity=".25"/><path d="M262 42V192H436" fill="none" stroke="#fff" stroke-width="2.500"/>${all ? `<path d="M${X(0)} ${Y(0)}L${X(4.6)} ${Y(rate(4.6))}" stroke="#7fe05a" stroke-width="4"/>` : ''}${points.map(p => `<circle cx="${X(p)}" cy="${Y(rate(p))}" r="6" fill="#ffc22e"/>`).join('')}<text x="248" y="24" font-size="13" fill="#fff">flow in cm³ per second</text><text x="436" y="221" text-anchor="end" font-size="12" fill="#fff">pressure in bar</text>`));
+      count.textContent = all ? 'A straight line!' : `Test ${Math.min(NEED, points.length + 1)} of ${NEED}`;
+    };
+    const s = slider(g, 'Pressure', 0.5, 5, 1, v => `${(Math.round(v * 2) / 2).toFixed(1)} bar`, v => { if (left <= 0) bar = Math.round(v * 2) / 2; draw(); });
+    const go = btn('Start pump', () => {
+      if (left > 0) return; if (points.includes(bar)) { note.textContent = `You already measured ${bar} bar. Try another pressure.`; return; }
+      left = TIME; leak = bar > SAFE; go.disabled = true; note.textContent = 'The water is flowing …'; play('jet', 0, 0, 0.5);
+    }, 'big');
+    const off = g.each(dt => {
+      if (left <= 0) return; left -= dt; if (leak && left < TIME * 0.45) { left = 0; bar = Math.round(s.value * 2) / 2; go.disabled = false; g.oops(); note.textContent = 'Pssssh! Above 4 bar the rubber sleeve leaks. This test doesn’t count.'; leak = false; draw(); return; }
+      if (left > 0) return draw();
+      const test = bar; points.push(test); bar = Math.round(s.value * 2) / 2; go.disabled = false; play('good'); note.textContent = `${Math.round(rate(test) * 30)} ml in 30 seconds, so ${rate(test).toFixed(1)} cm³ per second.`; draw();
+      if (points.length >= NEED) { off(); note.textContent = 'Twice the pressure, twice the flow. Henry Darcy discovered this in 1856.'; s.el.hidden = true; go.replaceWith(btn('Work it out', done, 'big')); }
+    });
+    cheat.go = () => { if (left > 0) return; if (points.length >= NEED) { (el.querySelector('.big') as HTMLElement).click(); return; } s.set(points.length + 1); go.click(); };
+    el.replaceChildren(h('h2', 'Flow through a rock core'), pic, h('div.col', count, s.el, note, go)); draw();
+  });
+}
+
 /** Mix drilling mud until density and viscosity are both in the green */
 export async function mudMixer(g: Game): Promise<void> {
   await g.panel<void>((el, done) => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { play } from '../audio';
 import type { Level } from '../engine';
-import { mudMixer, quiz } from '../puzzles';
+import { coreFlow, mudMixer, quiz } from '../puzzles';
 import { Villain } from '../villain';
 import { flower, leafy, rnd, tiles, World } from '../world';
 
@@ -10,6 +10,9 @@ const TECH = { name: 'Uwe', skin: '#d99a78', hair: '#b06a34', style: 'none' as c
 /** Core stands: sandstone, limestone, loose sand */
 const CORES = [{ x: -16.5, z: -9.5, c: '#e2a94f' }, { x: 15, z: -13.4, y: 2.6, c: '#c9c4d6' }, { x: 5.5, z: 7.5, c: '#d8703a' }];
 const VALVES = [{ x: 9, z: -8.2, c: '#e2452f', n: 'red' }, { x: 3, z: -14.4, y: 2.6, c: '#ffc22e', n: 'yellow' }, { x: -9, z: -8.2, c: '#3d7bea', n: 'blue' }];
+
+/** Bench of the flow experiment */
+const FLOW = { x: -13, z: 10.6 };
 
 export const lab: Level = {
   id: 'lab', title: 'The Laboratory', place: 'Clausthal-Zellerfeld', world: 1, outfit: 'casual', tune: 'harz', intro: 'First day at the university. Help Prof. Ganzer, and watch out for a certain Jonas.',
@@ -34,6 +37,13 @@ export const lab: Level = {
     shelf(-19.8, -0.5, Math.PI / 2); shelf(-9, 4, 0); shelf(9, 4.5, 0); shelf(18.8, 9, Math.PI / 2); shelf(-14, -15.8, 0);
     // Core bench and porosimeter
     w.table(-12, -4.5, 0, 6, 1.4, '#ffffff'); w.at(-12, -4.5, 0, () => { S.box(1.6, 1.1, 0.9, '#38808c', -1.6, 1.6, 0).cyl(0.28, 0.28, 0.9, '#8fe3ff', 0.2, 1.5, 0).cyl(0.34, 0.34, 0.14, '#4d4a57', 0.2, 2, 0).box(0.8, 0.5, 0.1, '#22142e', -1.6, 1.7, 0.48).box(0.5, 0.12, 0.12, '#7fe05a', -1.6, 1.7, 0.5).cyl(0.16, 0.05, 0.4, '#e2452f', 1.6, 1.3, 0.2).cyl(0.2, 0.2, 0.5, '#ffc22e', 2.2, 1.3, -0.2); });
+    // Flow experiment: pump, core holder and beaker
+    w.table(FLOW.x, FLOW.z, 0, 4.4, 1.3, '#ffffff'); w.at(FLOW.x, FLOW.z, 0, () => {
+      S.box(0.8, 0.7, 0.8, '#3d7bea', 1.6, 1.41, 0).cyl(0.2, 0.2, 0.08, '#ffffff', 1.6, 1.5, -0.42, Math.PI / 2).cyl(0.06, 0.06, 0.8, '#4d4a57', 1, 1.5, 0, 0, 0, Math.PI / 2).cyl(0.27, 0.27, 1.1, '#8d93ab', 0.1, 1.5, 0, 0, 0, Math.PI / 2);
+      for (const x of [-0.45, 0.65]) S.cyl(0.34, 0.34, 0.14, '#e2452f', x, 1.5, 0, 0, 0, Math.PI / 2).box(0.14, 0.4, 0.5, '#4d4a57', x, 1.22, 0);
+      S.cyl(0.06, 0.06, 0.8, '#4d4a57', -0.9, 1.5, 0, 0, 0, Math.PI / 2).cyl(0.06, 0.06, 0.2, '#4d4a57', -1.3, 1.42, 0).cyl(0.26, 0.26, 0.3, '#5fc0e6', -1.3, 1.2, 0).cyl(0.24, 0.24, 0.12, '#eef7ff', -1.3, 1.38, 0);
+    });
+    w.sign('FLOW LAB', 2.6, 0.7, '#ffffff', '#38808c', FLOW.x, 3.9, 13.7, Math.PI);
     // Mud tanks
     for (const [x, z] of [[14.5, -5], [10.5, -4]]) { w.drum(1.5, 1.9, '#8d93ab', x, 0, z, 22); S.cyl(1.38, 1.38, 0.1, '#8a5a34', x, 1.92, z, 0, 0, 0, 22).cyl(0.07, 0.07, 1.8, '#22142e', x, 2.6, z).box(0.6, 0.5, 0.6, '#ffc22e', x, 3.6, z); }
     for (const [x, z, c] of [[17.6, -1, '#c9b48a'], [18.6, -1.3, '#c9b48a'], [18, -1.1, '#b59f78']] as const) S.box(0.95, 0.4, 0.6, c, x, c === '#b59f78' ? 0.6 : 0.2, z);
@@ -82,7 +92,14 @@ export const lab: Level = {
       { q: 'The limestone core: 40 cm³ in total, only 2 cm³ of pores.', a: ['5%', '20%', '80%'], ok: 0, why: '2 ÷ 40 = 0.05, so 5%. Quite tight.' },
       { q: 'Which core could hold the most oil in every cubic metre?', a: ['Loose sand with 30%', 'Limestone with 5%', 'Sandstone with 20%'], ok: 0, why: 'More pore space means more room for oil, gas or water.' },
     ], i => pic(['#e2a94f', '#c9c4d6', '#d8703a'][i], [22, 5, 40][i]));
-    await g.say('Rafa: The pores are the parking spaces, and the oil is the cars.', 'Joshua: Write that in the exam. Please.');
+    await g.say('Rafa: The pores are the parking spaces, and the oil is the cars.', 'Joshua: Write that in the exam. Please.', 'Alex: But can the cars get out? That’s called permeability. There’s an experiment for it, next to the lockers.');
+    g.task('Run the flow experiment', 'At the bench near the lockers'); await g.use({ x: FLOW.x, z: FLOW.z - 1.5, label: 'Experiment', r: 2.4 });
+    await g.say('Alex: We push water through the core and measure how much comes out. Three different pressures, please.', 'Joshua: And stay below 4 bar. The rubber sleeve is older than the three of us together.'); await coreFlow(g);
+    await quiz(g, 'What does it mean?', [
+      { q: 'At 2 bar you measured 0.8 cm³/s. Permeability = flow × viscosity × length ÷ (area × pressure). Viscosity 1, length 5 cm, area 10 cm².', a: ['0.02 darcy', '0.2 darcy', '2 darcy'], ok: 1, why: '0.8 × 1 × 5 ÷ (10 × 2) = 0.2 darcy. A good reservoir rock.' },
+      { q: 'Now thick oil instead of water: ten times as viscous, same pressure. How much flows?', a: ['Ten times as much', 'The same', 'A tenth'], ok: 2, why: 'Viscosity slows the flow down. That’s why heavy oil is hard to produce.' },
+    ]);
+    await g.say('Rafa: So porosity is the parking spaces, and permeability is the roads.', 'Joshua: Now you sound like an engineer.');
     g.task('Mix drilling mud for Uwe', 'At the tanks on the right'); await g.use({ x: 15.5, z: -1.6, label: 'Talk', r: 2.6 });
     await g.say('Uwe: Glück auf! My mud is thin as soup. If the mud is too light, the well kicks. Too heavy, and the rock cracks.', 'Rafa: So it has to be exactly right. Like the dough for arepas.', 'Uwe: Like the what?'); await mudMixer(g); uwe.pose = 'wave';
     await jonas.appear(); await g.say('Jonas: So you are the new one. I am Jonas. Best grades, best suit, no friends. I don’t need any.', 'Rafa: Did you hide the rock cores?', 'Jonas: Naturally. And now I have turned up the flow loop. All the way. You will be on the next bus home.', 'Joshua: Jonas, you study here too. You’ll have to mop as well.', 'Jonas: In this suit? Certainly not. Smoke bomb!'); jonas.vanish(); await g.wait(0.5);
