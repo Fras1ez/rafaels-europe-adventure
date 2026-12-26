@@ -34,6 +34,15 @@ const TREES: { x: number; z: number; s: number }[] = [], OBST: { x: number; z: n
 { const r = rnd(8); for (let i = 0; i < 240; i++) { const z = 55 + r() * (LEN + 10), s = r() < 0.5 ? -1 : 1; TREES.push({ x: centre(z) + s * (10.5 + r() * 16), z, s: 0.9 + r() * 0.6 }); } for (let i = 0; i < 15; i++) { const z = 100 + i * 18, o = Math.sin(i * 2.4) * 5.6; OBST.push({ x: centre(z) + o, z, r: 0.75, man: i % 3 === 1 }); NOTES.push({ x: centre(z + 9) + Math.sin(i * 1.7 + 1) * 4.6, z: z + 9 }); } for (const z of [150, 235, 310]) RAMPS.push({ x: centre(z), z }); }
 const snowman = (s: Shapes) => { s.ball(0.75, '#ffffff', 0, 0.6, 0).ball(0.55, '#ffffff', 0, 1.55, 0).ball(0.4, '#ffffff', 0, 2.3, 0).add(new THREE.ConeGeometry(0.09, 0.45, 6), '#ff8a3c', 0, 2.28, 0.55, Math.PI / 2).cyl(0.42, 0.42, 0.05, '#22142e', 0, 2.6, 0).cyl(0.27, 0.27, 0.4, '#22142e', 0, 2.8, 0); for (const d of [-1, 1]) s.ball(0.05, '#22142e', d * 0.14, 2.4, 0.36).cyl(0.03, 0.03, 0.8, '#6b3f22', d * 0.75, 1.75, 0, 0, 0, d * -1.1); };
 
+/** Wooden market church with its onion dome */
+export function church(w: World, x: number, z: number, snow = false) {
+  const S = w.S, white = snow ? '#ffffff' : '#5a6880';
+  w.at(x, z, 0, () => {
+    w.block(13, 7, 9, '#5f8fb0', 0, 0, 0); for (let i = -6; i <= 6; i += 1) S.box(0.1, 7, 0.1, '#4d7996', i, 3.5, 4.55); for (const k of [-1, 1]) S.box(8.2, 0.3, 9.8, '#4a5568', k * 3.4, 8.6, 0, 0, 0, -k * 0.5).box(8, 0.3, 9.6, white, k * 3.3, 8.88, 0, 0, 0, -k * 0.5);
+    w.block(4.4, 12, 4.4, '#5f8fb0', 0, 0, 3.4); S.box(4.8, 0.4, 4.8, white, 0, 12, 3.4).cyl(1.9, 2.4, 2.4, '#4a5568', 0, 13.4, 3.4, 0, 0, 0, 8).ball(2, '#4a5568', 0, 15.2, 3.4, 1, 0.75, 1).cyl(0.5, 0.7, 1.8, '#5f8fb0', 0, 17, 3.4, 0, 0, 0, 8).add(new THREE.ConeGeometry(0.8, 2.6, 8), '#4a5568', 0, 19, 3.4).ball(0.28, '#ffc22e', 0, 20.5, 3.4);
+    S.box(2, 3, 0.2, '#6b3f22', 0, 1.5, 5.65).box(2.4, 3.4, 0.14, '#ffffff', 0, 1.7, 5.6).cyl(0.95, 0.95, 0.12, '#ffffff', 0, 9.4, 5.62, Math.PI / 2, 0, 0, 20).box(0.12, 0.75, 0.1, '#22142e', 0, 9.65, 5.72).box(0.5, 0.12, 0.1, '#22142e', 0.2, 9.4, 5.72); for (const x of [-4.4, 4.4]) S.box(1.4, 3, 0.16, '#ffffff', x, 3.6, 4.58).box(1.1, 2.7, 0.2, '#ffd98a', x, 3.6, 4.6);
+  });
+}
 export const snow: Level = {
   id: 'snow', title: 'Snow and the Big Exam', place: 'Clausthal-Zellerfeld', world: 1, outfit: 'winter', tune: 'harz', intro: 'Exam day, and half a metre of snow. Dig yourself out, win the snowball fight and sledge to the university.',
   build() {
@@ -41,11 +50,7 @@ export const snow: Level = {
     w.bounds = { x0: -29, x1: 29, z0: -30, z1: 34 }; w.start = { x: 0, z: 30, yaw: Math.PI }; w.surface = () => 'snow';
     w.terrain(-70, 70, -70, 70, 1, null, g => { g.fillStyle = '#f4f8ff'; g.fillRect(-70, -70, 140, 140); blobs(g, r, 260, -70, 70, -70, 70, ['#e6eefb', '#ffffff', '#dfe9f8'], 3); g.fillStyle = '#d6deee'; g.beginPath(); g.arc(0, -8, 15, 0, 7); g.fill(); g.fillRect(-2.6, 0, 5.2, 34); tiles(g, -4, 4, -12, -4, 1, '#cfd8ea', '#dbe3f1', '#b9c5dc'); }, 14);
     // Wooden church
-    w.at(0, -25, 0, () => {
-      w.block(13, 7, 9, '#5f8fb0', 0, 0, 0); for (let x = -6; x <= 6; x += 1) S.box(0.1, 7, 0.1, '#4d7996', x, 3.5, 4.55); for (const k of [-1, 1]) S.box(8.2, 0.3, 9.8, '#4a5568', k * 3.4, 8.6, 0, 0, 0, -k * 0.5).box(8, 0.3, 9.6, '#ffffff', k * 3.3, 8.88, 0, 0, 0, -k * 0.5);
-      w.block(4.4, 12, 4.4, '#5f8fb0', 0, 0, 3.4); S.box(4.8, 0.4, 4.8, '#ffffff', 0, 12, 3.4).cyl(1.9, 2.4, 2.4, '#4a5568', 0, 13.4, 3.4, 0, 0, 0, 8).ball(2, '#4a5568', 0, 15.2, 3.4, 1, 0.75, 1).cyl(0.5, 0.7, 1.8, '#5f8fb0', 0, 17, 3.4, 0, 0, 0, 8).add(new THREE.ConeGeometry(0.8, 2.6, 8), '#4a5568', 0, 19, 3.4).ball(0.28, '#ffc22e', 0, 20.5, 3.4);
-      S.box(2, 3, 0.2, '#6b3f22', 0, 1.5, 5.65).box(2.4, 3.4, 0.14, '#ffffff', 0, 1.7, 5.6).cyl(0.95, 0.95, 0.12, '#ffffff', 0, 9.4, 5.62, Math.PI / 2, 0, 0, 20).box(0.12, 0.75, 0.1, '#22142e', 0, 9.65, 5.72).box(0.5, 0.12, 0.1, '#22142e', 0.2, 9.4, 5.72); for (const x of [-4.4, 4.4]) S.box(1.4, 3, 0.16, '#ffffff', x, 3.6, 4.58).box(1.1, 2.7, 0.2, '#ffd98a', x, 3.6, 4.6);
-    });
+    church(w, 0, -25, true);
     const cols = ['#e8b36a', '#c96f5a', '#7fa9c9', '#8fb58a', '#d9c27a', '#b98ab0'];
     [[-14, 29, Math.PI / 2 + 0.4], [14, 29, -Math.PI / 2 - 0.4], [-21, 18, Math.PI / 2], [21, 18, -Math.PI / 2], [-25, 7, Math.PI / 2], [25, 7, -Math.PI / 2], [-26, -5, Math.PI / 2], [26, -5, -Math.PI / 2], [-22, -18, 0.9], [22, -18, -0.9], [-14, -27, 0.4], [14, -27, -0.4]].forEach(([x, z, a], i) => w.house(x, z, a, { wall: cols[i % 6], roof: '#4a5568', beam: i % 3 ? null : '#5a3420', snow: true, w: 7 + (i % 2), h: 4.6 }));
     w.house(0, 42, Math.PI, { w: 11, d: 7, h: 6, wall: '#d9c27a', roof: '#4a5568', beam: null, snow: true, floors: 3, door: '#c8492f' }); w.sign('STUDENT DORM', 3.4, 0.8, '#ffffff', '#c8492f', 0, 2.85, 38.35, Math.PI, 0);
