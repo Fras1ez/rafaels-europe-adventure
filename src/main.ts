@@ -19,7 +19,7 @@ import { btn, cheat, h } from './puzzles';
 import { canSave, NAME, newPlayer, refresh, saved, saveMute, saveSlot, type Player } from './save';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const LEVELS: Level[] = [lab, canteen, harz, snow, oil, wine, vienna];
+const LEVELS: Level[] = [lab, harz, canteen, snow, oil, wine, vienna];
 /** Who is playing; until a slot is chosen, nobody's progress is touched */
 let save: Player = newPlayer('Guest'), slot = -1;
 const store = () => { if (slot >= 0) { save.last = Date.now(); saveSlot(slot, save); } };

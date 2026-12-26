@@ -96,7 +96,7 @@ export const canteen: Level = {
     const relief = async (text: string) => { g.frozen++; await g.fade(() => { g.hero.root.visible = false; }); play('jet', 0, 0, 0.6); await g.wait(1.3); play('splash'); await g.wait(0.9); g.hero.root.visible = true; g.frozen--; play('win'); g.shout(text); g.burst(g.hero.pos.clone().setY(1.6), '#8fe3ff', 20, { up: 4 }); await g.wait(1); };
 
     await g.wait(0.5);
-    await g.say('Alex: After a morning in the lab there is only one thing left to survive: the canteen.', 'Rafa: I ate street food in Caracas for twenty years. What could possibly happen?', 'Joshua: Remember that sentence, Alex. We’ll need it later.');
+    await g.say('Alex: We survived the summit. Now we have to survive the canteen.', 'Rafa: I ate street food in Caracas for twenty years. What could possibly happen?', 'Joshua: Remember that sentence, Alex. We’ll need it later.');
     g.task('Get your lunch', 'At the canteen hatch'); await g.use({ x: 0, z: 33.4, label: 'Order', r: 2.8 }); cook.pose = 'wave';
     await g.say('Frau Krause: Today we have bean stew with plums. A new kitchen helper made it. Very polite young man, in a suit.', 'Rafa: In a suit? In the kitchen?', 'Frau Krause: He insisted on adding the sauce himself.'); cook.pose = 'idle';
     g.hero.carry(stew()); g.task('Sit down and eat', 'At the table on the left'); await g.use({ x: 7.6, z: 28.1, label: 'Eat', r: 2.6 }); g.hero.carry(null);
@@ -143,7 +143,7 @@ export const canteen: Level = {
     jonas.p.pos.set(23.6, 0, 21.4); jonas.p.yaw = Math.PI / 2; host.pose = 'wave';
     await relief('Finished. Forever!');
     await g.say('Jonas: Open the door! Please! I never say please! PLEASE!', 'Rafa: It’s free, Jonas. And here, take this. It’s the last roll of paper in Clausthal.', 'Jonas: You… you give it to me? After all that?', 'Rafa: My grandmother says: never leave anybody without paper.'); jonas.vanish(); await g.wait(0.4); play('jet', 0, 0, 0.5);
-    await g.say('Frau Wille: You poor boys. Camomile tea and potato soup for everyone, on the house!', 'Rafa: The Rathaus, the main building, Anno Tobak and Glück Auf. The best city tour I ever had.', 'Joshua: What could possibly happen, he said.', 'Alex: Early to bed now. Tomorrow we go hiking. And there are no bathrooms on the mountain.', 'Rafa: …None?');
+    await g.say('Frau Wille: You poor boys. Camomile tea and potato soup for everyone, on the house!', 'Rafa: The Rathaus, the main building, Anno Tobak and Glück Auf. The best city tour I ever had.', 'Joshua: What could possibly happen, he said.', 'Alex: Early to bed now. Tomorrow is the big exam. Three hours, and nobody may leave the room.', 'Rafa: …Nobody?');
     await g.cheer();
   },
 };
