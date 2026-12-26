@@ -95,3 +95,10 @@ body:not(.touch) #act::after { content: " E"; margin-left: 9px; font: 900 13px N
 /* Pause stays reachable while someone is talking (the talk layer covers the whole stage) */
 #stage:has(#talk:not([hidden])) #pause { z-index: 2; }
 .sheet, #fade { z-index: 3; }
+
+/* Player slots */
+.sheet > .players { width: min(100%, 620px); gap: 6px; } .slot { display: flex; gap: 6px; align-items: center; } .slot > b { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .slot button { min-height: 44px; background: #fff; }
+.slot .go { flex: 1; display: grid; grid-template-columns: 1fr auto 104px; gap: 12px; align-items: center; text-align: left; } .slot .go b { font: 19px/1.1 "Lilita One", sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .slot .go span { font-size: 14px; } .slot .go span:last-child { text-align: right; } .slot .go.on { background: var(--gold); }
+.slot.free button { flex: 1; background: transparent; border-style: dashed; } .slot .danger { background: var(--red); color: #fff; } .players .fine, .naming .fine { text-align: center; }
+.sheet > .naming { align-self: start; } .naming input { width: 100%; font: 900 20px Nunito, sans-serif; height: 46px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+@media (max-height: 400px) { .sheet > .players { gap: 4px; padding: 8px 16px; } .players h1 { font-size: 25px; } .slot button { min-height: 40px; } } @media (max-width: 400px) { .rot .sheet > .players { gap: 4px; padding: 8px 16px; } .rot .players h1 { font-size: 25px; } .rot .slot button { min-height: 40px; } }

@@ -9,7 +9,7 @@ Rafa from Venezuela studies in Clausthal-Zellerfeld, earns the German passport a
 - `npm run single`: pack the whole game into one HTML file
 
 `src/levels/` holds one file per level, `src/puzzles.ts` the puzzles, `src/engine.ts` the story and movement, `src/villain.ts` Jonas, `src/world.ts` the building kit.
-Progress is saved only in the player's browser. There is no server code.
+Up to five players can save their progress (`src/save.ts`), only in their own browser. There is no server code.
 
 ## Deploy
 

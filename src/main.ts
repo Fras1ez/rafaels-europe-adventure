@@ -15,13 +15,14 @@ import { company, vienna } from './levels/vienna';
 import { wine } from './levels/wine';
 import { HEROES } from './people';
 import { btn, cheat, h } from './puzzles';
+import { canSave, NAME, newPlayer, refresh, saved, saveMute, saveSlot, type Player } from './save';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const LEVELS: Level[] = [lab, harz, snow, oil, wine, vienna];
-const save: { stars: Record<string, number>; open: boolean; mute: boolean } = { stars: {}, open: false, mute: false };
-try { const s = JSON.parse(localStorage.getItem('rafael') ?? '{}'); if (s.stars && typeof s.stars === 'object') for (const l of LEVELS) { const n = s.stars[l.id]; if (n >= 1 && n <= 3) save.stars[l.id] = Math.floor(n); } save.open = s.open === true; save.mute = s.mute === true; } catch { /* private mode */ }
-const store = () => { try { localStorage.setItem('rafael', JSON.stringify(save)); } catch { /* private mode */ } };
-setMuted(save.mute); document.body.classList.toggle('touch', touch);
+/** Who is playing; until a slot is chosen, nobody's progress is touched */
+let save: Player = newPlayer('Guest'), slot = -1;
+const store = () => { if (slot >= 0) { save.last = Date.now(); saveSlot(slot, save); } };
+setMuted(saved.mute); document.body.classList.toggle('touch', touch);
 
 const input = new Input($('stage'), $('touch'), $('stick'), $('knob'), $('act'), $('jump'));
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('view'), antialias: true, powerPreference: 'high-performance' });
@@ -45,11 +46,32 @@ function drawMap() {
   <path d="M84 276C120 210 160 150 226 132" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/><path d="${P([NODES[0], NODES[1], NODES[2]])}" class="way"/><path d="M372 140C440 190 500 230 590 238" class="way"/><path d="${P([NODES[3], NODES[4], NODES[5]])}" class="way"/></svg>`;
   const s = el.firstElementChild as SVGSVGElement; NODES.forEach(([x, y], i) => { const o = unlocked(i), n = save.stars[LEVELS[i].id] ?? 0, g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', `node ${o ? 'open' : ''} ${i === picked ? 'on' : ''}`); g.setAttribute('transform', `translate(${x} ${y})`); g.setAttribute('role', 'button'); g.setAttribute('aria-label', `Level ${i + 1}: ${LEVELS[i].title}`); g.innerHTML = `<circle r="30" fill="transparent"/><circle r="21" class="dot"/><text y="8" text-anchor="middle" font-size="23">${o ? i + 1 : '🔒'}</text>${n ? `<text y="36" text-anchor="middle" font-size="14" class="st">${'★'.repeat(n)}</text>` : ''}`; g.addEventListener('click', () => { play('tap'); picked = i; drawMap(); }); s.append(g); });
   const open = unlocked(picked), card = h('div.card', h('small', `World ${L.world}: ${L.world === 1 ? 'Germany' : 'Austria'}, level ${(picked % 3) + 1}`), h('h2', L.title), h('p', L.intro)); const st = h('div.stars'); st.innerHTML = starRow(save.stars[L.id] ?? 0); const go = btn(open ? 'Play' : 'Locked', () => void start(picked), 'big'); go.disabled = !open; card.append(st, go);
-  const bar = h('div.corner'), snd = btn(muted ? 'Sound: off' : 'Sound: on', () => { toggleSound(); drawMap(); }); bar.append(snd); if (!save.open && LEVELS.some((_, i) => !unlocked(i))) bar.append(btn('Unlock all levels', () => { save.open = true; store(); drawMap(); })); bar.append(btn('Credits', credits));
+  const bar = h('div.corner'), snd = btn(muted ? 'Sound: off' : 'Sound: on', () => { toggleSound(); drawMap(); }); bar.append(btn(`Player: ${save.name}`, players), snd); if (!save.open && LEVELS.some((_, i) => !unlocked(i))) bar.append(btn('Unlock all levels', () => { save.open = true; store(); drawMap(); })); bar.append(btn('Credits', credits));
   el.append(card, bar);
 }
-function toggleSound() { save.mute = !muted; setMuted(save.mute); store(); $('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`; }
-function credits() { const e = $('endcard'); e.replaceChildren(h('h1', 'Credits'), h('p', 'Starring Rafa, Alex and Joshua, with Jonas as the villain.'), h('p.fine', 'Sounds: Kenney “Impact Sounds” and CC0 collections from OpenGameArt. “Oculus Audio Pack 01” by Oculus VR, LLC, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0), trimmed, pitched and mixed. Music composed for this game. 3D engine: three.js (MIT). Fonts: Lilita One, Nunito (OFL).'), btn('Back', toMap, 'big')); setMode('end'); }
+function toggleSound() { setMuted(!muted); saveMute(muted); $('mute').textContent = `Sound: ${muted ? 'off' : 'on'}`; }
+function credits() { const e = $('endcard'); e.className = ''; e.replaceChildren(h('h1', 'Credits'), h('p', 'Starring Rafa, Alex and Joshua, with Jonas as the villain.'), h('p.fine', 'Sounds: Kenney “Impact Sounds” and CC0 collections from OpenGameArt. “Oculus Audio Pack 01” by Oculus VR, LLC, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0), trimmed, pitched and mixed. Music composed for this game. 3D engine: three.js (MIT). Fonts: Lilita One, Nunito (OFL).'), btn('Back', toMap, 'big')); setMode('end'); }
+
+// ---------- Players ----------
+const OWN = { ...company };
+function choose(i: number) { save = saved.players[i]!; slot = i; Object.assign(company, OWN, save.company); store(); picked = Math.max(0, LEVELS.findIndex(l => !save.stars[l.id])); void toMap(); }
+/** List of the five slots; "sure" is the slot whose deletion is being confirmed */
+function players(sure = -1) {
+  refresh(); if (saved.players.every(p => !p)) return void newName(0);
+  const e = $('endcard'), sum = (p: Player) => LEVELS.reduce((n, l) => n + (p.stars[l.id] ?? 0), 0), done = (p: Player) => LEVELS.filter(l => p.stars[l.id]).length; e.className = 'players';
+  e.replaceChildren(h('h1', 'Who is playing?'), ...saved.players.map((p, i) => {
+    if (!p) return h('div.slot.free', btn('+ New player', () => newName(i)));
+    if (i === sure) return h('div.slot', h('b', `Delete ${p.name} and all stars?`), btn('Delete', () => { saveSlot(i, null); if (slot === i) { slot = -1; save = newPlayer('Guest'); } players(); }, 'danger'), btn('Keep', () => players()));
+    const go = btn('', () => choose(i), 'go'); go.append(h('b', p.name), h('span', done(p) === LEVELS.length ? 'Finished' : `${done(p)} of ${LEVELS.length} levels`), h('span', `★ ${sum(p)} of ${LEVELS.length * 3}`)); go.classList.toggle('on', i === slot);
+    const del = btn('✕', () => players(i)); del.setAttribute('aria-label', `Delete ${p.name}`); return h('div.slot', go, del);
+  }), h('p.fine', canSave ? 'Progress is saved in this browser after every finished level.' : 'This browser does not allow saving. Progress is lost when you close the page.')); setMode('end');
+}
+function newName(i: number) {
+  const e = $('endcard'), name = h('input'); name.type = 'text'; name.maxLength = NAME; name.placeholder = 'Your name'; name.autocomplete = 'off'; name.setAttribute('aria-label', 'Your name');
+  const create = () => { const p = newPlayer(name.value); if (!p.name) return name.focus(); saveSlot(i, p); choose(i); }, ok = btn('Start', create, 'big'); ok.disabled = true;
+  name.oninput = () => { ok.disabled = !name.value.trim(); }; name.onkeydown = k => { k.stopPropagation(); if (k.key === 'Enter') create(); };
+  e.className = 'naming'; e.replaceChildren(h('h1', 'What’s your name?'), name, h('div.two', ...(saved.players.some(p => p) ? [btn('Back', () => players())] : []), ok), h('p.fine', 'Up to five players can save their progress here, each with their own stars and levels.')); setMode('end'); name.focus();
+}
 async function toMap() { setMode('map'); drawMap(); playTune('title'); }
 
 // ---------- Playing ----------
@@ -60,11 +82,11 @@ async function start(i: number) {
   try { const r = await game.play(current); if (me === turnNo) await finished(i, r); } catch (e) { if (!Game.quit(e)) throw e; }
 }
 async function finished(i: number, r: Result) {
-  const L = LEVELS[i], clean = Math.round(r.mistakes) <= 3, n = 1 + (r.arepas === r.total ? 1 : 0) + (clean ? 1 : 0); save.stars[L.id] = Math.max(save.stars[L.id] ?? 0, n); store();
+  const L = LEVELS[i], clean = Math.round(r.mistakes) <= 3, n = 1 + (r.arepas === r.total ? 1 : 0) + (clean ? 1 : 0); save.stars[L.id] = Math.max(save.stars[L.id] ?? 0, n); if (L.id === 'vienna') save.company = { ...company }; store();
   if (L.id === 'snow') { await passport(); }
   const e = $('endcard'), st = h('div.stars.huge'); st.innerHTML = starRow(n); const last = i === LEVELS.length - 1, time = `${Math.floor(r.seconds / 60)}:${String(r.seconds % 60).padStart(2, '0')}`;
   const line = (ok: boolean, t: string) => h(ok ? 'p.yes' : 'p.no', `${ok ? '★' : '☆'} ${t}`);
-  e.replaceChildren(h('h1', last ? 'You made it!' : 'Level complete!'), st, h('div.lines', line(true, `${L.title} finished in ${time}`), line(r.arepas === r.total, `Arepas: ${r.arepas} of ${r.total}`), line(clean, clean ? 'Hardly any mistakes' : `${Math.round(r.mistakes)} mistakes, 3 or fewer for a star`)), ...(last ? [h('p', `“${company.name}” is open for business. Thank you for playing!`)] : []), h('div.two', btn('Play again', () => void start(i)), last ? btn('To the map', toMap, 'big') : btn(i === 2 ? 'On to Austria' : 'Next level', () => { picked = i + 1; void toMap(); }, 'big')));
+  e.className = ''; e.replaceChildren(h('h1', last ? 'You made it!' : 'Level complete!'), st, h('div.lines', line(true, `${L.title} finished in ${time}`), line(r.arepas === r.total, `Arepas: ${r.arepas} of ${r.total}`), line(clean, clean ? 'Hardly any mistakes' : `${Math.round(r.mistakes)} mistakes, 3 or fewer for a star`)), ...(last ? [h('p', `“${company.name}” is open for business. Thank you for playing!`)] : []), h('div.two', btn('Play again', () => void start(i)), last ? btn('To the map', toMap, 'big') : btn(i === 2 ? 'On to Austria' : 'Next level', () => { picked = i + 1; void toMap(); }, 'big')));
   setMode('end'); game.stop();
 }
 /** Ceremony after the exam: the passport opens and gets its stamp */
@@ -98,8 +120,8 @@ async function boot() {
   game.frozen = 1; game.friendsFollow = false; [game.alex, game.hero, game.joshua].forEach((p, i) => { p.pos.set(-1.5 + i * 1.55, 0, 33 + (i === 1 ? 0.5 : 0)); p.yaw = -0.1; }); game.joshua.pose = 'wave';
   game.film = cam => { const a = Math.sin(game.t * 0.22) * 0.1, wide = input.w / input.h; cam.position.set(-1.6 + a * 8, 1.95, 38.9 + Math.max(0, 1.7 - wide) * 3); cam.lookAt(-1.5 - Math.min(1, Math.max(0, wide - 1.2)) * 0.7 + a * 2, 1.8, 33); };
   input.onLayout(); game.step(0.016); renderer.render(scene, camera); setMode('title'); $('pointer').hidden = true;
-  const b = $<HTMLButtonElement>('start'); b.disabled = false; b.textContent = 'Start the adventure'; b.onclick = () => { unlockAudio(); play('good'); playTune('title'); picked = Math.max(0, Math.min(LEVELS.length - 1, LEVELS.findIndex(l => !save.stars[l.id]))); game.film = null; game.stop(); void toMap(); };
-  if (import.meta.env.DEV) Object.assign(window, { rafa: { game, input, renderer, scene, camera, cheat, start, update, LEVELS, save, setMode, toMap, get mode() { return mode; }, stop: () => { stopped = true; }, render: () => renderer.render(scene, camera) } });
+  const b = $<HTMLButtonElement>('start'); b.disabled = false; b.textContent = 'Start the adventure'; b.onclick = () => { unlockAudio(); play('good'); playTune('title'); game.film = null; game.stop(); void navigator.storage?.persist?.().catch(() => {}); players(); };
+  if (import.meta.env.DEV) Object.assign(window, { rafa: { game, input, renderer, scene, camera, cheat, start, update, LEVELS, get save() { return save; }, setMode, toMap, get mode() { return mode; }, stop: () => { stopped = true; }, render: () => renderer.render(scene, camera) } });
   requestAnimationFrame(frame);
 }
 void boot();
