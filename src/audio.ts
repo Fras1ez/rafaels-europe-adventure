@@ -113,6 +113,7 @@ const SOUNDS = {
   pick: () => notes([784, 1047, 1319], 0.1, 0.05, 0.22), arepa: () => notes([988, 1319, 1568, 1976], 0.12, 0.055, 0.22),
   step: () => notes([523, 659, 784], 0.16, 0.08), win: () => notes([523, 659, 784, 1047, 784, 1047, 1319], 0.26, 0.12, 0.3),
   shutter: () => { hiss(5000, 0.04, 0.5, 'highpass'); hiss(3000, 0.05, 0.4, 'bandpass', 0.09); }, stamp: () => { rec('holz', 4, 1, 0.02); tone(110, 60, 0.12, 0.5); },
+  yell: () => { for (const f of [560, 430]) { tone(f, f * 1.25, 0.16, 0.13, 'sawtooth'); tone(f * 1.25, f * 0.7, 0.4, 0.13, 'sawtooth', 0.14); } hiss(1300, 0.45, 0.2); },
   alarm: () => { tone(880, 620, 0.25, 0.14, 'square'); }, bubble: () => tone(260 + Math.random() * 200, 620, 0.12, 0.25), bell: () => { tone(1568, 1560, 0.7, 0.2); tone(2350, 2340, 0.4, 0.08); }, bird: () => { for (const d of [0, 0.12, 0.2]) tone(2600 + Math.random() * 600, 3300, 0.07, 0.08, 'sine', d); },
 };
 /** Little speech blip, higher or lower for each person */

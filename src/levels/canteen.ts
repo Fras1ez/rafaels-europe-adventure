@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { play } from '../audio';
 import type { Level, Spot } from '../engine';
-import type { Look } from '../people';
+import { Person, type Look } from '../people';
 import { quiz } from '../puzzles';
 import { Shapes } from '../shapes';
 import { Villain } from '../villain';
@@ -15,11 +15,18 @@ const PROF: Look = { name: 'Prof. Ganzer', skin: '#e0a58a', hair: '#d9d6e2', sty
 const BARKEEP: Look = { name: 'Henning', skin: '#dc9a76', hair: '#6b3f22', style: 'none', shirt: '#22142e', legs: '#4a3a5c', accent: '#ffc22e', outfit: 'casual', pitch: 0.65, face: face('#6b3f22', { beard: 'moustache' }) };
 const HOST: Look = { name: 'Frau Wille', skin: '#e8b699', hair: '#b0522c', style: 'long', shirt: '#2f6b4f', legs: '#3a3f5c', accent: '#ffe28a', outfit: 'casual', pitch: 1.15, face: face('#8a3f22', { lips: true }) };
 
+/** Secretary of the institute: loud, strict and secretly kind. CROSS is her face while she yells */
+const CALM = face('#8a8494', { glasses: true, lips: true }), CROSS = { ...CALM, cross: true };
+const SECRETARY: Look = { name: 'Frau Krüger', skin: '#e8b699', hair: '#a9a3b5', style: 'bun', shirt: '#8a2f5c', legs: '#3a3f5c', outfit: 'casual', pitch: 1.4, face: CROSS };
+
 /** Places in town. Buildings and people are invented, only the names are real. */
 const HALL = { x: -33, z: 6 }, UNI = { x: 33, z: -12 }, BAR = { x: -21, z: -36 }, INN = { x: 33, z: 24 };
 const DOORS = [-7.5, -2.5, 2.5, 7.5], RIGHT = 2;
 const WRONG = ['A lecture hall! Two hundred students turn round and wave.', 'A broom cupboard. Hello, broom.', '', 'The boiler room. Warm, but no.'];
 const COINS: [number, number][] = [[-29, -25], [-15, -22], [-8, -29], [-24, -17], [-12, -14]];
+/** Poop emojis that Jonas leaves all over town, and those in front of the main building */
+const POOPS: [number, number][] = [[-9, 20], [-18, 12.5], [-23, 10], [5, 21], [-13, 5], [11, 11], [19, -7], [-10, -23], [-24, -21], [2, -21], [13, -24], [20, 21], [12, 24], [-28, 14]];
+const MESS: [number, number][] = [[26, -15.5], [21, -19], [17.5, -12.5], [21.5, -4.5], [26, -2]];
 /** Jonas's way from the bar to the restaurant, round the church */
 const RACE: [number, number][] = [[-14, -18], [-12.5, 3], [-4, 13], [14, 19], [25.5, 24]];
 
@@ -70,15 +77,42 @@ export const canteen: Level = {
     return w;
   },
   async run(g) {
-    const w = g.world, [cook, clerk, prof, henning, host] = w.people, jonas = new Villain(g), HOLD = ' When his stomach rumbles, press Hold it! quickly.';
+    const w = g.world, [cook, clerk, prof, henning, host] = w.people, jonas = new Villain(g), krueger = new Person(SECRETARY), HOLD = ' When his stomach rumbles, press Hold it! quickly.';
+    krueger.root.visible = false; w.people.push(krueger); w.group.add(krueger.root);
+    // Poop emojis all over town: they look at Rafa, and hop and squelch when he runs into them
+    const poops = POOPS.map(([x, z]) => { const o = w.thing(poop, x, 0, z); o.visible = false; return { o, hop: 0 }; }), sign = w.thing(poop); sign.visible = false; sign.scale.setScalar(0.6);
+    const lookAt = (o: THREE.Object3D) => { o.rotation.y = Math.atan2(g.hero.pos.x - o.position.x, g.hero.pos.z - o.position.z); };
+    g.each(dt => { for (const [i, p] of poops.entries()) {
+      if (!p.o.visible) continue; lookAt(p.o); p.hop = Math.max(0, p.hop - dt * 1.6); const near = Math.hypot(g.hero.pos.x - p.o.position.x, g.hero.pos.z - p.o.position.z) < 1.1;
+      if (near && !p.hop && !g.frozen) { p.hop = 1; play('bubble'); g.burst(p.o.position.clone().setY(0.5), '#8a5230', 7, { up: 3, spread: 2 }); }
+      const squash = Math.sin(g.t * 4 + i) * 0.06; p.o.position.y = Math.sin(p.hop * Math.PI) * 1.8; p.o.scale.set(1 - squash, 1 + squash, 1 - squash);
+    } });
+    /** Emojis shoot up out of the bathroom and tumble down again */
+    const fountain = async (x: number, z: number) => {
+      const all = Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2, o = w.thing(poop, x, 1, z); o.scale.setScalar(0.55); return { o, vx: Math.sin(a) * 2.6, vz: Math.cos(a) * 2.6, vy: 7 + (i % 3) }; });
+      const off = g.each(dt => { for (const q of all) { q.vy -= 14 * dt; q.o.position.x += q.vx * dt; q.o.position.z += q.vz * dt; q.o.position.y += q.vy * dt; q.o.rotation.y += dt * 5; q.o.visible = q.o.position.y > 0; } });
+      try { await g.wait(1.3); } finally { off(); all.forEach(q => q.o.removeFromParent()); }
+    };
+    /** Frau Krüger yells: headline, noise and a shaking picture */
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const yell = (text: string) => {
+      let left = 0.6; g.shout(text, 1.5); play('yell'); krueger.pose = 'cheer'; g.burst(krueger.pos.clone().setY(krueger.pos.y + 2.1), '#ffffff', 10, { up: 2, spread: 3, size: 0.1, g: 2 });
+      const off = g.each(dt => { if ((left -= dt) <= 0) { off(); krueger.pose = 'idle'; return; } if (!still) { g.camera.position.x += (Math.random() - 0.5) * left * 0.5; g.camera.position.y += (Math.random() - 0.5) * left * 0.4; } });
+    };
+    const mood = (f: typeof CALM) => { krueger.look = { ...SECRETARY, face: f }; krueger.dress(krueger.outfit); };
+    /** Frau Krüger walks up to Rafa; true once she stands in front of him */
+    const approach = (dt: number, near: number, v: number) => {
+      const p = krueger, dx = g.hero.pos.x - p.pos.x, dz = g.hero.pos.z - p.pos.z, d = Math.hypot(dx, dz); p.yaw = Math.atan2(dx, dz); if (d < near) { p.speed = 0; return true; }
+      p.pos.x += (dx / d) * v * dt; p.pos.z += (dz / d) * v * dt; p.speed = v; p.pos.y = w.resolve(p.pos, 0.4, 2.1); return false;
+    };
     /** Strength runs out while Rafa runs; every few seconds a cramp has to be held back */
     const rush = (seconds: number) => {
-      let left = 1, next = 3.2, cramp = 0; const bar = document.createElement('div'); bar.className = 'meter'; bar.innerHTML = '<span>Hold on, Rafa!</span><i></i>'; document.getElementById('hud')!.append(bar);
-      const calm = () => { cramp = 0; next = 3.4 + Math.random() * 2; g.tool = null; g.speedFactor = 1; };
+      let left = 1, next = 3.2, cramp = 0; const bar = document.createElement('div'); bar.className = 'meter'; bar.innerHTML = '<span>💩 Hold on, Rafa! 💩</span><i></i>'; document.getElementById('hud')!.append(bar);
+      const calm = () => { cramp = 0; sign.visible = false; next = 3.4 + Math.random() * 2; g.tool = null; g.speedFactor = 1; };
       const off = g.each(dt => {
         if (g.frozen) return; left -= dt / seconds;
-        if (cramp > 0) { if ((cramp -= dt) <= 0) { left -= 0.12; g.shout('Uuuuh!', 0.7); calm(); } }
-        else if ((next -= dt) <= 0) { cramp = 1.5; g.speedFactor = 0.4; g.shout('Grrrumble!', 0.9); play('bubble'); play('thud', 0, 0, 0.5); g.burst(g.hero.pos.clone().setY(g.hero.pos.y + 1.3), '#9ad07a', 8, { up: 2, spread: 1.5, size: 0.11 }); g.tool = { label: 'Hold it!', ready: () => cramp > 0, use: () => { play('good'); calm(); } }; }
+        if (cramp > 0) { sign.position.copy(g.hero.pos).setY(g.hero.pos.y + 2.75 + Math.abs(Math.sin(g.t * 9)) * 0.3); sign.rotation.y = g.yaw + Math.PI; if ((cramp -= dt) <= 0) { left -= 0.12; g.shout('Uuuuh!', 0.7); calm(); } }
+        else if ((next -= dt) <= 0) { cramp = 1.5; sign.visible = true; g.speedFactor = 0.4; g.shout('Grrrumble!', 0.9); play('bubble'); play('thud', 0, 0, 0.5); g.burst(g.hero.pos.clone().setY(g.hero.pos.y + 1.3), '#9ad07a', 8, { up: 2, spread: 1.5, size: 0.11 }); g.tool = { label: 'Hold it!', ready: () => cramp > 0, use: () => { play('good'); calm(); } }; }
         (bar.lastElementChild as HTMLElement).style.setProperty('--v', String(Math.max(0, left))); bar.classList.toggle('low', left < 0.35);
       });
       return { empty: () => left <= 0, lose: (n: number) => { left -= n; }, stop: () => { off(); bar.remove(); calm(); } };
@@ -93,7 +127,7 @@ export const canteen: Level = {
       }
     });
     const reach = async (r: Rush, s: Spot) => (await g.useAny([s], r.empty)) === 0;
-    const relief = async (text: string) => { g.frozen++; await g.fade(() => { g.hero.root.visible = false; }); play('jet', 0, 0, 0.6); await g.wait(1.3); play('splash'); await g.wait(0.9); g.hero.root.visible = true; g.frozen--; play('win'); g.shout(text); g.burst(g.hero.pos.clone().setY(1.6), '#8fe3ff', 20, { up: 4 }); await g.wait(1); };
+    const relief = async (text: string) => { g.frozen++; await g.fade(() => { g.hero.root.visible = false; }); play('jet', 0, 0, 0.6); await g.wait(1.3); play('splash'); await g.wait(0.9); g.hero.root.visible = true; g.frozen--; play('win'); g.shout(text); g.burst(g.hero.pos.clone().setY(1.6), '#8fe3ff', 20, { up: 4 }); await fountain(g.hero.pos.x, g.hero.pos.z); };
 
     await g.wait(0.5);
     await g.say('Alex: We survived the summit. Now we have to survive the canteen.', 'Rafa: I ate street food in Caracas for twenty years. What could possibly happen?', 'Joshua: Remember that sentence, Alex. We’ll need it later.');
@@ -101,7 +135,8 @@ export const canteen: Level = {
     await g.say('Frau Krause: Today we have bean stew with plums. A new kitchen helper made it. Very polite young man, in a suit.', 'Rafa: In a suit? In the kitchen?', 'Frau Krause: He insisted on adding the sauce himself.'); cook.pose = 'idle';
     g.hero.carry(stew()); g.task('Sit down and eat', 'At the table on the left'); await g.use({ x: 7.6, z: 28.1, label: 'Eat', r: 2.6 }); g.hero.carry(null);
     await g.fade(() => play('clack')); await g.say('Rafa: Delicious! A bit… fruity.', 'Alex: Mine tasted odd, so I put it on the next table.', 'Rafa: Friends… my stomach is speaking. In German.'); play('bubble'); await jonas.appear();
-    await g.say('Jonas: Did it taste good? Two litres of prune juice, Rafael. In every single portion of yours.', 'Joshua: Jonas! That’s low, even for you!', 'Jonas: Clausthal has very few public bathrooms. Have a nice run. Smoke bomb!'); jonas.vanish();
+    await g.say('Jonas: Did it taste good? Two litres of prune juice, Rafael. In every single portion of yours.', 'Joshua: Jonas! That’s low, even for you!', 'Jonas: Clausthal has very few public bathrooms. Have a nice run. And I have decorated the town for you. Smoke bomb!'); jonas.vanish();
+    for (const p of poops) { p.o.visible = true; p.hop = 1; } play('bubble'); g.shout('Poop emojis everywhere!');
     await g.say('Rafa: Where is the nearest bathroom? WHERE?', 'Alex: The Rathaus! That’s the town hall, the yellow building with the clock tower!');
     // 1. Town hall
     await leg('Run to the Rathaus', 'The yellow town hall', 'Rafa needs a bathroom. Run to the Rathaus before his strength runs out.', 20, r => reach(r, { x: -26.2, z: 6, label: 'Bathroom!', r: 2.4 }));
@@ -119,7 +154,21 @@ export const canteen: Level = {
       g.task('Find the bathroom door', 'Not beside 1, not at the end'); const open = [0, 1, 2, 3];
       for (;;) { const k = await g.useAny(open.map(i => ({ x: 27.6, z: UNI.z + DOORS[i], label: `Door ${i + 1}`, r: 1.9 })), r.empty); if (k < 0) return false; const i = open[k]; if (i === RIGHT) return true; open.splice(k, 1); r.lose(0.12); g.oops('clack'); g.tip('Joshua', WRONG[i]); }
     });
-    prof.pose = 'wave'; await relief('Saved again!'); await g.say('Rafa: Beautiful tiles. Built for eternity.', 'Prof. Ganzer: You may write your thesis about them. Now off with you, I have a lecture.', 'Rafa: Thank you, Professor, I feel completely… ay, caramba. Not again!', 'Alex: Third round! The bar Anno Tobak, down the road on the other side of the church!'); prof.pose = 'idle';
+    prof.pose = 'wave'; await relief('Saved again!'); await g.say('Rafa: Beautiful tiles. Built for eternity.', 'Prof. Ganzer: You may write your thesis about them. But… do you hear those footsteps? That is Frau Krüger, our institute secretary. Rafael, I was never here.'); prof.pose = 'idle';
+    // Frau Krüger
+    krueger.pos.set(27, 0, UNI.z + DOORS[0]); krueger.root.visible = true; await g.fade(() => g.place(21, -15, Math.atan2(6, -4.5))); g.task('Face Frau Krüger', 'The institute secretary'); play('clack'); yell('RAFAEL!!!');
+    g.frozen++; try { let left = 3; await g.until(dt => approach(dt, 2.2, 5) || (left -= dt) <= 0); } finally { g.frozen--; krueger.speed = 0; }
+    await g.say('Frau Krüger: RAFAEL! IT IS QUIET HOUR! NOBODY MAKES NOISE IN FRONT OF MY INSTITUTE!', 'Rafa: But… you are the one who is yelling.', 'Frau Krüger: I AM NOT YELLING! THIS IS MY INDOOR VOICE!');
+    yell('AND WHAT IS THAT?!'); await g.wait(0.8);
+    await g.say('Frau Krüger: FIVE poop emojis in front of MY door! With a note: “Greetings from Rafael”!', 'Joshua: That’s Jonas’s handwriting.', 'Frau Krüger: I DON’T CARE WHOSE HANDWRITING IT IS! TIDY! THEM! UP!');
+    await g.attempt('Tidy up for Frau Krüger', 'Jonas put five poop emojis in front of the main building. Walk into them to tidy them up. Frau Krüger follows you and yells, but she does not bite.', async () => {
+      const mess = MESS.map(([x, z]) => w.thing(poop, x, 0.15, z)), YELLS = ['FASTER!', 'NOT WITH YOUR HANDS!', 'I SEE EVERYTHING!', 'THIS IS AN INSTITUTE!', 'IN 30 YEARS! NEVER!']; let next = 2.5, n = 0; g.task('Tidy up for Frau Krüger', '0 of 5 poop emojis');
+      const off = g.each(dt => { if (g.frozen) { krueger.speed = 0; return; } approach(dt, 2.8, 5.2); if ((next -= dt) < 0) { next = 3.6; yell(YELLS[n++ % YELLS.length]); } });
+      try { await g.collect(mess.map(o => ({ o })), k => { play('bubble'); g.task('Tidy up for Frau Krüger', `${k} of 5 poop emojis`); }, 1.5); } finally { off(); krueger.speed = 0; mess.forEach(o => o.removeFromParent()); }
+    });
+    g.frozen++; try { let left = 3; await g.until(dt => approach(dt, 2.4, 6) || (left -= dt) <= 0); } finally { g.frozen--; krueger.speed = 0; krueger.pose = 'idle'; }
+    mood(CALM); await g.say('Frau Krüger: Hm. Spotless. In thirty years, nobody has ever tidied up after the first yell.', 'Rafa: I was very motivated.', 'Frau Krüger: You look pale, boy. Here, take this. It is the last roll of paper in the building. And eat something sensible!', 'Rafa: Thank you, Frau Krüger! I feel completely… ay, caramba. Not again!', 'Alex: Third round! The bar Anno Tobak, down the road on the other side of the church!');
+    mood(CROSS); yell('AND NO RUNNING!');
     // 3. The bar
     await leg('Run to Anno Tobak', 'The old bar down the road', 'Run to the bar Anno Tobak and talk to Henning, the barkeeper.', 19, r => reach(r, { x: -18.2, z: -29.4, label: 'Please!', r: 2.7 }));
     await g.say('Henning: Moin. Bathroom? Costs fifty cents, if you’re not drinking.', 'Rafa: Alex! Money! Fast!', 'Alex: I had five coins… my pocket has a hole. They must be lying around here on the street!');
@@ -142,9 +191,15 @@ export const canteen: Level = {
     });
     jonas.p.pos.set(23.6, 0, 21.4); jonas.p.yaw = Math.PI / 2; host.pose = 'wave';
     await relief('Finished. Forever!');
-    await g.say('Jonas: Open the door! Please! I never say please! PLEASE!', 'Rafa: It’s free, Jonas. And here, take this. It’s the last roll of paper in Clausthal.', 'Jonas: You… you give it to me? After all that?', 'Rafa: My grandmother says: never leave anybody without paper.'); jonas.vanish(); await g.wait(0.4); play('jet', 0, 0, 0.5);
+    await g.say('Jonas: Open the door! Please! I never say please! PLEASE!', 'Rafa: It’s free, Jonas. And here, take this. It’s Frau Krüger’s last roll of paper.', 'Jonas: You… you give it to me? After all that?', 'Rafa: My grandmother says: never leave anybody without paper.'); jonas.vanish(); await g.wait(0.4); play('jet', 0, 0, 0.5);
     await g.say('Frau Wille: You poor boys. Camomile tea and potato soup for everyone, on the house!', 'Rafa: The Rathaus, the main building, Anno Tobak and Glück Auf. The best city tour I ever had.', 'Joshua: What could possibly happen, he said.', 'Alex: Early to bed now. Tomorrow is the big exam. Three hours, and nobody may leave the room.', 'Rafa: …Nobody?');
     await g.cheer();
   },
 };
 function stew() { const o = new THREE.Group(), s = new Shapes(0.04); s.box(0.95, 0.06, 0.6, '#c9824a', 0, 0, 0).cyl(0.26, 0.18, 0.18, '#ffffff', -0.12, 0.12, 0).cyl(0.22, 0.22, 0.04, '#8a4a2a', -0.12, 0.21, 0).cyl(0.09, 0.08, 0.22, '#8fd0ee', 0.32, 0.14, 0.05); o.add(s.mesh()); return o; }
+/** The emoji as a little figure: three swirls, big eyes and a smile */
+function poop(s: Shapes) {
+  s.ball(0.5, '#8a5230', 0, 0.24, 0, 1, 0.5, 1).ball(0.38, '#97593a', 0, 0.52, 0, 1, 0.56, 1).ball(0.25, '#a56543', 0, 0.78, 0, 1, 0.62, 1).add(new THREE.ConeGeometry(0.12, 0.26, 10), '#a56543', 0.03, 0.98, 0, 0, 0, -0.3); s.ink = false;
+  for (const d of [-1, 1]) s.ball(0.12, '#ffffff', d * 0.15, 0.6, 0.33, 1, 1.25, 0.6).ball(0.06, '#22142e', d * 0.14, 0.6, 0.395, 1, 1.2, 0.6);
+  s.add(new THREE.TorusGeometry(0.17, 0.045, 6, 14, Math.PI), '#ffffff', 0, 0.36, 0.45, 0, 0, Math.PI);
+}

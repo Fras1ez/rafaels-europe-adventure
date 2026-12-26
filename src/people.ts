@@ -145,5 +145,5 @@ const collar = (t: Shapes, col: string, z: number) => { for (const d of [-1, 1])
 const pics = new Map<string, string>();
 export function portrait(look: Look): string {
   if (look.hero) return PHOTOS[look.hero];
-  let p = pics.get(look.name); if (!p) pics.set(look.name, p = drawnFace(look.face ?? { brow: look.hair }).toDataURL()); return p;
+  const key = look.name + (look.face?.cross ? '!' : ''); let p = pics.get(key); if (!p) pics.set(key, p = drawnFace(look.face ?? { brow: look.hair }).toDataURL()); return p;
 }
