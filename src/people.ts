@@ -23,7 +23,7 @@ export class Person {
   /** Things held in both hands in front of the chest */
   tray = new THREE.Group();
   pos = this.root.position; yaw = 0; speed = 0; air = false;
-  pose: 'idle' | 'carry' | 'cheer' | 'sit' | 'wave' | 'work' = 'idle';
+  pose: 'idle' | 'carry' | 'cheer' | 'sit' | 'wave' | 'work' | 'eat' | 'drink' = 'idle'; /** spoonfuls per second */ pace = 0.5;
   throwing = 0; phase = Math.random() * 6; talk = 0; outfit: Outfit;
   /** Walks here by itself when set (friends and extras) */
   target: { x: number; z: number } | null = null;
@@ -122,11 +122,18 @@ export class Person {
     this.throwing = Math.max(0, this.throwing - dt * 3.2); this.talk = Math.max(0, this.talk - dt);
     legs.set(air ? -0.7 : swing * 0.95, 0, 0); legr.set(air ? 0.5 : -swing * 0.95, 0, 0); this.legL.position.y = this.legR.position.y = 0.6;
     b.position.set(0, Math.abs(Math.cos(this.phase)) * 0.09 * run + Math.sin(t * 2.6 + this.yaw) * 0.012, 0); b.rotation.set(run * 0.1, 0, Math.sin(this.phase) * 0.07 * run);
-    const nod = this.talk > 0 ? Math.sin(t * 13) * 0.06 : 0;
+    this.head.scale.setScalar(1); const nod = this.talk > 0 ? Math.sin(t * 13) * 0.06 : 0;
     this.head.rotation.set(-run * 0.08 + nod, 0, Math.sin(this.phase * 0.5) * 0.05);
     this.armL.rotation.set(air ? -2.2 : -swing * 0.85 + run * 0.15, 0, air ? 0.45 : 0.16); this.foreL.rotation.set(air ? -0.35 : -0.25 - run * 0.95, 0, 0);
     this.armR.rotation.set(air ? -2.2 : swing * 0.85 + run * 0.15, 0, air ? -0.45 : -0.16); this.foreR.rotation.set(air ? -0.35 : -0.25 - run * 0.95, 0, 0);
     if (this.talk > 0 && this.pose === 'idle') { this.armR.rotation.set(-0.7 + Math.sin(t * 5) * 0.25, 0, -0.25); this.foreR.rotation.x = -1.1; }
+    // Sits at a table; bite: 0 = spoon in the bowl, 1 = at the mouth
+    if (this.pose === 'eat' || this.pose === 'drink') {
+      const turn = t * this.pace * Math.PI * 2, bite = this.pose === 'drink' ? 1 : 0.5 - Math.cos(turn) * 0.5, chew = this.pose === 'eat' ? Math.sin(t * 17) * 0.035 * (1 - bite) : 0;
+      legs.set(-1.45, 0, 0.12); legr.set(-1.45, 0, -0.12); this.legL.position.y = this.legR.position.y = 0.35; b.position.set(0, -0.25, 0); b.rotation.set(0.2 - bite * 0.16, 0, 0);
+      this.armR.rotation.set(-0.7 - bite * 0.75, 0, 0.2 + bite * 0.3); this.foreR.rotation.set(-0.5 - bite * 0.75, 0, 0.1 + bite * 0.5); this.head.rotation.set(0.18 - bite * 0.2, 0, 0); this.head.scale.set(1 + chew, 1 - chew, 1 + chew);
+      if (this.pose === 'drink') { this.armL.rotation.set(-1.45, 0, -0.35); this.foreL.rotation.set(-0.95, 0, -0.35); this.foreR.rotation.set(-0.95, 0, 0.35); this.armR.rotation.z = 0.35; this.head.rotation.x = -0.35; } else { this.armL.rotation.set(-0.85, 0, -0.05); this.foreL.rotation.set(-0.5, 0, -0.1); }
+    }
     switch (this.pose) {
       case 'carry': this.armL.rotation.set(-0.72, 0, -0.12); this.armR.rotation.set(-0.72, 0, 0.12); this.foreL.rotation.set(-0.85, 0, 0); this.foreR.rotation.set(-0.85, 0, 0); break;
       case 'cheer': { const up = Math.abs(Math.sin(t * 7 + this.phase * 0)); b.position.y += up * 0.22; this.legL.position.y = this.legR.position.y = 0.6 + up * 0.22; this.armL.rotation.set(-2.9, 0, 0.35 + up * 0.2); this.armR.rotation.set(-2.9, 0, -0.35 - up * 0.2); this.foreL.rotation.x = this.foreR.rotation.x = -0.2; break; }
