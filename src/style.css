@@ -53,6 +53,7 @@ body:not(.touch) #act::after { content: " E"; margin-left: 9px; font: 900 13px N
 #tip { position: absolute; left: calc(12px + var(--l)); top: calc(74px + var(--t)); max-width: 42%; background: #fff; border: 3px solid var(--ink); border-radius: 14px 14px 14px 3px; padding: 5px 12px; font-size: 14px; line-height: 1.25; } #tip b { color: #b3350f; }
 .counter { position: absolute; right: calc(12px + var(--r)); top: calc(62px + var(--t)); background: var(--ink); color: var(--gold); border-radius: 12px; padding: 4px 12px; font: 17px "Lilita One", sans-serif; }
 .meter { position: absolute; left: 50%; top: calc(10px + var(--t)); transform: translateX(-50%); width: 190px; text-align: center; background: var(--ink); color: #fff; border-radius: 12px; padding: 4px 10px 8px; font-size: 13px; } .meter i { display: block; height: 13px; border-radius: 7px; background: linear-gradient(90deg, #e6eda0 calc(var(--v, 1) * 100%), #5a4a66 0); } .meter.low i { background: linear-gradient(90deg, #ff6a50 calc(var(--v, 1) * 100%), #5a4a66 0); }
+.meter.aim i { position: relative; background: linear-gradient(90deg, #5a4a66 32%, #7fe05a 32% 68%, #5a4a66 68%); } .meter.aim i::after { content: ''; position: absolute; left: calc(var(--v, .5) * 100%); top: -3px; width: 7px; height: 19px; margin-left: -3px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px var(--ink); }
 .busy #stick, .busy #jump, .busy #act, .busy #tip, .busy #pointer { display: none; }
 
 /* Conversation */

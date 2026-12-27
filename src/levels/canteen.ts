@@ -7,6 +7,7 @@ import { Shapes } from '../shapes';
 import { Villain } from '../villain';
 import { blobs, flower, leafy, rnd, tiles, trail, World } from '../world';
 import { church } from './snow';
+import { toiletDuty } from './toilets';
 
 const face = (brow: string, more = {}) => ({ brow, ...more });
 const COOK: Look = { name: 'Frau Krause', skin: '#e8b699', hair: '#d9b27a', style: 'long', shirt: '#ffffff', legs: '#6b7690', accent: '#e2452f', outfit: 'casual', pitch: 1.2, face: face('#a5803e', { lips: true }) };
@@ -24,9 +25,8 @@ const HALL = { x: -33, z: 6 }, UNI = { x: 33, z: -12 }, BAR = { x: -21, z: -36 }
 const DOORS = [-7.5, -2.5, 2.5, 7.5], RIGHT = 2;
 const WRONG = ['A lecture hall! Two hundred students turn round and wave.', 'A broom cupboard. Hello, broom.', '', 'The boiler room. Warm, but no.'];
 const COINS: [number, number][] = [[-29, -25], [-15, -22], [-8, -29], [-24, -17], [-12, -14]];
-/** Poop emojis that Jonas leaves all over town, and those in front of the main building */
+/** Poop emojis that Jonas leaves all over town */
 const POOPS: [number, number][] = [[-9, 20], [-18, 12.5], [-23, 10], [5, 21], [-13, 5], [11, 11], [19, -7], [-10, -23], [-24, -21], [2, -21], [13, -24], [20, 21], [12, 24], [-28, 14]];
-const MESS: [number, number][] = [[26, -15.5], [21, -19], [17.5, -12.5], [21.5, -4.5], [26, -2]];
 /** Jonas's way from the bar to the restaurant, round the church */
 const RACE: [number, number][] = [[-14, -18], [-12.5, 3], [-4, 13], [14, 19], [25.5, 24]];
 
@@ -159,16 +159,12 @@ export const canteen: Level = {
     krueger.pos.set(27, 0, UNI.z + DOORS[0]); krueger.root.visible = true; await g.fade(() => g.place(21, -15, Math.atan2(6, -4.5))); g.task('Face Frau Krüger', 'The institute secretary'); play('clack'); yell('RAFAEL!!!');
     g.frozen++; try { let left = 3; await g.until(dt => approach(dt, 2.2, 5) || (left -= dt) <= 0); } finally { g.frozen--; krueger.speed = 0; }
     await g.say('Frau Krüger: RAFAEL! IT IS QUIET HOUR! NOBODY MAKES NOISE IN FRONT OF MY INSTITUTE!', 'Rafa: But… you are the one who is yelling.', 'Frau Krüger: I AM NOT YELLING! THIS IS MY INDOOR VOICE!');
-    yell('AND WHAT IS THAT?!'); await g.wait(0.8);
-    await g.say('Frau Krüger: FIVE poop emojis in front of MY door! With a note: “Greetings from Rafael”!', 'Joshua: That’s Jonas’s handwriting.', 'Frau Krüger: I DON’T CARE WHOSE HANDWRITING IT IS! TIDY! THEM! UP!');
-    await g.attempt('Tidy up for Frau Krüger', 'Jonas put five poop emojis in front of the main building. Walk into them to tidy them up. Frau Krüger follows you and yells, but she does not bite.', async () => {
-      const mess = MESS.map(([x, z]) => w.thing(poop, x, 0.15, z)), YELLS = ['FASTER!', 'NOT WITH YOUR HANDS!', 'I SEE EVERYTHING!', 'THIS IS AN INSTITUTE!', 'IN 30 YEARS! NEVER!']; let next = 2.5, n = 0; g.task('Tidy up for Frau Krüger', '0 of 5 poop emojis');
-      const off = g.each(dt => { if (g.frozen) { krueger.speed = 0; return; } approach(dt, 2.8, 5.2); if ((next -= dt) < 0) { next = 3.6; yell(YELLS[n++ % YELLS.length]); } });
-      try { await g.collect(mess.map(o => ({ o })), k => { play('bubble'); g.task('Tidy up for Frau Krüger', `${k} of 5 poop emojis`); }, 1.5); } finally { off(); krueger.speed = 0; mess.forEach(o => o.removeFromParent()); }
-    });
-    g.frozen++; try { let left = 3; await g.until(dt => approach(dt, 2.4, 6) || (left -= dt) <= 0); } finally { g.frozen--; krueger.speed = 0; krueger.pose = 'idle'; }
-    mood(CALM); await g.say('Frau Krüger: Hm. Spotless. In thirty years, nobody has ever tidied up after the first yell.', 'Rafa: I was very motivated.', 'Frau Krüger: You look pale, boy. Here, take this. It is the last roll of paper in the building. And eat something sensible!', 'Rafa: Thank you, Frau Krüger! I feel completely… ay, caramba. Not again!', 'Alex: Third round! The bar Anno Tobak, down the road on the other side of the church!');
-    mood(CROSS); yell('AND NO RUNNING!');
+    yell('MY TOILETS!!!'); await g.wait(0.8);
+    await g.say('Frau Krüger: Somebody ran into MY institute, and now MY toilets look like a PIGSTY!', 'Rafa: That was an emergency, Frau Krüger!', 'Frau Krüger: THIS is an emergency! You will clean them! ALL THREE TOILETS! INSIDE! NOW!');
+    g.task('Go into the institute', 'Through door 3'); const march = g.each(dt => { if (g.frozen) krueger.speed = 0; else approach(dt, 2.8, 5.2); }); try { await g.use({ x: 27.6, z: UNI.z + DOORS[RIGHT], label: 'Go in', r: 2.2 }); } finally { march(); krueger.speed = 0; }
+    await toiletDuty(g, { p: krueger, yell, calm: () => mood(CALM), cross: () => mood(CROSS) });
+    await g.fade(() => { g.place(23, -12.5, -Math.PI / 2); krueger.pos.set(26, 0, UNI.z + DOORS[RIGHT] - 2); krueger.yaw = -Math.PI / 2; play('clack'); });
+    yell('AND NO RUNNING!');
     // 3. The bar
     await leg('Run to Anno Tobak', 'The old bar down the road', 'Run to the bar Anno Tobak and talk to Henning, the barkeeper.', 19, r => reach(r, { x: -18.2, z: -29.4, label: 'Please!', r: 2.7 }));
     await g.say('Henning: Moin. Bathroom? Costs fifty cents, if you’re not drinking.', 'Rafa: Alex! Money! Fast!', 'Alex: I had five coins… my pocket has a hole. They must be lying around here on the street!');
