@@ -5,8 +5,10 @@ import { Person, type Look } from '../people';
 import { quiz } from '../puzzles';
 import { Shapes } from '../shapes';
 import { Villain } from '../villain';
-import { blobs, flower, leafy, rnd, tiles, trail, World } from '../world';
+import { blobs, bush, flower, leafy, rnd, tiles, trail, World } from '../world';
+import { BUSH, lunch, lunchTray } from './meal';
 import { church } from './snow';
+import { toiletDuty } from './toilets';
 
 const face = (brow: string, more = {}) => ({ brow, ...more });
 const COOK: Look = { name: 'Frau Krause', skin: '#e8b699', hair: '#d9b27a', style: 'long', shirt: '#ffffff', legs: '#6b7690', accent: '#e2452f', outfit: 'casual', pitch: 1.2, face: face('#a5803e', { lips: true }) };
@@ -24,9 +26,8 @@ const HALL = { x: -33, z: 6 }, UNI = { x: 33, z: -12 }, BAR = { x: -21, z: -36 }
 const DOORS = [-7.5, -2.5, 2.5, 7.5], RIGHT = 2;
 const WRONG = ['A lecture hall! Two hundred students turn round and wave.', 'A broom cupboard. Hello, broom.', '', 'The boiler room. Warm, but no.'];
 const COINS: [number, number][] = [[-29, -25], [-15, -22], [-8, -29], [-24, -17], [-12, -14]];
-/** Poop emojis that Jonas leaves all over town, and those in front of the main building */
+/** Poop emojis that Jonas leaves all over town */
 const POOPS: [number, number][] = [[-9, 20], [-18, 12.5], [-23, 10], [5, 21], [-13, 5], [11, 11], [19, -7], [-10, -23], [-24, -21], [2, -21], [13, -24], [20, 21], [12, 24], [-28, 14]];
-const MESS: [number, number][] = [[26, -15.5], [21, -19], [17.5, -12.5], [21.5, -4.5], [26, -2]];
 /** Jonas's way from the bar to the restaurant, round the church */
 const RACE: [number, number][] = [[-14, -18], [-12.5, 3], [-4, 13], [14, 19], [25.5, 24]];
 
@@ -51,7 +52,8 @@ export const canteen: Level = {
       w.block(22, 5, 8, '#f3ead9', 0, 0, 0); S.box(22.6, 0.4, 9.4, '#e2452f', 0, 5.1, 0.4).box(8, 2, 0.3, '#22142e', 0, 2.2, 4).box(8.4, 0.2, 0.9, '#ffffff', 0, 1.15, 4.4); for (const x of [-8, 8]) S.box(4, 2.4, 0.14, '#ffffff', x, 2.2, 4.03).box(3.7, 2.1, 0.18, '#8fd0ee', x, 2.2, 4.04); for (let i = 0; i < 8; i++) S.box(1, 0.16, 1.3, i % 2 ? '#ffffff' : '#e2452f', -3.5 + i, 3.6, 4.6, 0.35); w.sign('CANTEEN', 6, 1.1, '#22142e', '#ffc22e', 0, 4.35, 4.12);
       S.cyl(0.55, 0.5, 0.6, '#8d93ab', -2.6, 1.55, 4.3).cyl(0.48, 0.48, 0.08, '#8a5a34', -2.6, 1.86, 4.3);
     });
-    for (const [x, z] of [[-8, 26], [8, 26], [-8, 31], [8, 31]]) { w.table(x, z, 0, 3.4, 1.1); w.bench(x, z - 1.3, 0); }
+    for (const [x, z] of [[-8, 26], [8, 26], [-8, 31], [8, 31]]) { w.table(x, z, 0, 3.4, 1.1); for (const d of x > 0 && z < 30 ? [-1, 1] : [0]) w.bench(x + d, z - 1.3, 0); }
+    w.scatter(bush(), [{ ...BUSH, s: 1.6 }]);
     w.at(HALL.x, HALL.z, Math.PI / 2, () => {
       front({ w: 15, h: 6.4, d: 8, wall: '#ffd98a', trim: '#ffffff', roof: '#a5523c', doors: [0], door: '#3d6b46' });
       S.box(3.6, 3, 3.6, '#ffd98a', 0, 9, 0).cyl(0.8, 0.8, 0.14, '#ffffff', 0, 9.3, 1.85, Math.PI / 2, 0, 0, 20).box(0.1, 0.6, 0.1, '#22142e', 0, 9.5, 1.95).box(0.4, 0.1, 0.1, '#22142e', 0.18, 9.3, 1.95).add(new THREE.ConeGeometry(2.9, 2.6, 4), '#4a5568', 0, 11.7, 0, 0, Math.PI / 4).ball(0.22, '#ffc22e', 0, 13.2, 0);
@@ -131,10 +133,10 @@ export const canteen: Level = {
 
     await g.wait(0.5);
     await g.say('Alex: We survived the summit. Now we have to survive the canteen.', 'Rafa: I ate street food in Caracas for twenty years. What could possibly happen?', 'Joshua: Remember that sentence, Alex. We’ll need it later.');
-    g.task('Get your lunch', 'At the canteen hatch'); await g.use({ x: 0, z: 33.4, label: 'Order', r: 2.8 }); cook.pose = 'wave';
+    g.task('Get your lunch', 'At the canteen hatch'); await g.use({ x: 0, z: 33.4, label: 'Order', r: 2.8 }); cook.pose = 'wave'; let puff = 0; const pot = g.each(dt => { if ((puff -= dt) < 0) { puff = 0.14; g.burst(new THREE.Vector3(2.6 + (Math.random() - 0.5) * 0.6, 2, 35.7), Math.random() < 0.2 ? '#c9a0d8' : '#ffffff', 1, { up: 1.4, spread: 0.2, size: 0.15, g: -0.6, life: 1.3 }); } });
     await g.say('Frau Krause: Today we have bean stew with plums. A new kitchen helper made it. Very polite young man, in a suit.', 'Rafa: In a suit? In the kitchen?', 'Frau Krause: He insisted on adding the sauce himself.'); cook.pose = 'idle';
-    g.hero.carry(stew()); g.task('Sit down and eat', 'At the table on the left'); await g.use({ x: 7.6, z: 28.1, label: 'Eat', r: 2.6 }); g.hero.carry(null);
-    await g.fade(() => play('clack')); await g.say('Rafa: Delicious! A bit… fruity.', 'Alex: Mine tasted odd, so I put it on the next table.', 'Rafa: Friends… my stomach is speaking. In German.'); play('bubble'); await jonas.appear();
+    for (const p of [g.hero, g.alex, g.joshua]) p.carry(lunchTray()); g.task('Sit down and eat', 'At the table on the left'); await g.use({ x: 7.6, z: 28.1, label: 'Eat', r: 2.6 }); pot();
+    const leftover = await lunch(g, jonas.p); play('bubble'); await jonas.appear();
     await g.say('Jonas: Did it taste good? Two litres of prune juice, Rafael. In every single portion of yours.', 'Joshua: Jonas! That’s low, even for you!', 'Jonas: Clausthal has very few public bathrooms. Have a nice run. And I have decorated the town for you. Smoke bomb!'); jonas.vanish();
     for (const p of poops) { p.o.visible = true; p.hop = 1; } play('bubble'); g.shout('Poop emojis everywhere!');
     await g.say('Rafa: Where is the nearest bathroom? WHERE?', 'Alex: The Rathaus! That’s the town hall, the yellow building with the clock tower!');
@@ -159,16 +161,12 @@ export const canteen: Level = {
     krueger.pos.set(27, 0, UNI.z + DOORS[0]); krueger.root.visible = true; await g.fade(() => g.place(21, -15, Math.atan2(6, -4.5))); g.task('Face Frau Krüger', 'The institute secretary'); play('clack'); yell('RAFAEL!!!');
     g.frozen++; try { let left = 3; await g.until(dt => approach(dt, 2.2, 5) || (left -= dt) <= 0); } finally { g.frozen--; krueger.speed = 0; }
     await g.say('Frau Krüger: RAFAEL! IT IS QUIET HOUR! NOBODY MAKES NOISE IN FRONT OF MY INSTITUTE!', 'Rafa: But… you are the one who is yelling.', 'Frau Krüger: I AM NOT YELLING! THIS IS MY INDOOR VOICE!');
-    yell('AND WHAT IS THAT?!'); await g.wait(0.8);
-    await g.say('Frau Krüger: FIVE poop emojis in front of MY door! With a note: “Greetings from Rafael”!', 'Joshua: That’s Jonas’s handwriting.', 'Frau Krüger: I DON’T CARE WHOSE HANDWRITING IT IS! TIDY! THEM! UP!');
-    await g.attempt('Tidy up for Frau Krüger', 'Jonas put five poop emojis in front of the main building. Walk into them to tidy them up. Frau Krüger follows you and yells, but she does not bite.', async () => {
-      const mess = MESS.map(([x, z]) => w.thing(poop, x, 0.15, z)), YELLS = ['FASTER!', 'NOT WITH YOUR HANDS!', 'I SEE EVERYTHING!', 'THIS IS AN INSTITUTE!', 'IN 30 YEARS! NEVER!']; let next = 2.5, n = 0; g.task('Tidy up for Frau Krüger', '0 of 5 poop emojis');
-      const off = g.each(dt => { if (g.frozen) { krueger.speed = 0; return; } approach(dt, 2.8, 5.2); if ((next -= dt) < 0) { next = 3.6; yell(YELLS[n++ % YELLS.length]); } });
-      try { await g.collect(mess.map(o => ({ o })), k => { play('bubble'); g.task('Tidy up for Frau Krüger', `${k} of 5 poop emojis`); }, 1.5); } finally { off(); krueger.speed = 0; mess.forEach(o => o.removeFromParent()); }
-    });
-    g.frozen++; try { let left = 3; await g.until(dt => approach(dt, 2.4, 6) || (left -= dt) <= 0); } finally { g.frozen--; krueger.speed = 0; krueger.pose = 'idle'; }
-    mood(CALM); await g.say('Frau Krüger: Hm. Spotless. In thirty years, nobody has ever tidied up after the first yell.', 'Rafa: I was very motivated.', 'Frau Krüger: You look pale, boy. Here, take this. It is the last roll of paper in the building. And eat something sensible!', 'Rafa: Thank you, Frau Krüger! I feel completely… ay, caramba. Not again!', 'Alex: Third round! The bar Anno Tobak, down the road on the other side of the church!');
-    mood(CROSS); yell('AND NO RUNNING!');
+    yell('MY TOILETS!!!'); await g.wait(0.8);
+    await g.say('Frau Krüger: Somebody ran into MY institute, and now MY toilets look like a PIGSTY!', 'Rafa: That was an emergency, Frau Krüger!', 'Frau Krüger: THIS is an emergency! You will clean them! ALL THREE TOILETS! INSIDE! NOW!');
+    g.task('Go into the institute', 'Through door 3'); const march = g.each(dt => { if (g.frozen) krueger.speed = 0; else approach(dt, 2.8, 5.2); }); try { await g.use({ x: 27.6, z: UNI.z + DOORS[RIGHT], label: 'Go in', r: 2.2 }); } finally { march(); krueger.speed = 0; }
+    await toiletDuty(g, { p: krueger, yell, calm: () => mood(CALM), cross: () => mood(CROSS) });
+    await g.fade(() => { g.place(23, -12.5, -Math.PI / 2); krueger.pos.set(26, 0, UNI.z + DOORS[RIGHT] - 2); krueger.yaw = -Math.PI / 2; play('clack'); });
+    yell('AND NO RUNNING!');
     // 3. The bar
     await leg('Run to Anno Tobak', 'The old bar down the road', 'Run to the bar Anno Tobak and talk to Henning, the barkeeper.', 19, r => reach(r, { x: -18.2, z: -29.4, label: 'Please!', r: 2.7 }));
     await g.say('Henning: Moin. Bathroom? Costs fifty cents, if you’re not drinking.', 'Rafa: Alex! Money! Fast!', 'Alex: I had five coins… my pocket has a hole. They must be lying around here on the street!');
@@ -177,7 +175,7 @@ export const canteen: Level = {
       try { if (!await g.collect(coins.map(o => ({ o })), n => g.task('Find 50 cents', `${n} of 5 coins`), 1.6, r.empty)) return false; } finally { coins.forEach(o => o.removeFromParent()); }
       g.task('Pay Henning', 'Quickly!'); return reach(r, { x: -18.2, z: -29.4, label: 'Pay', r: 2.7 });
     }); henning.pose = 'wave';
-    await relief('Best 50 cents ever!'); await g.say('Rafa: Three bathrooms in one lunch break. That must be a record.', 'Henning: The record is five. Also bean stew.'); henning.pose = 'idle'; await jonas.appear();
+    await relief('Best 50 cents ever!'); await g.say('Rafa: Three bathrooms in one lunch break. That must be a record.', 'Henning: The record is five. Also bean stew.'); henning.pose = 'idle'; leftover.visible = false; await jonas.appear();
     await g.say('Jonas: Still standing? Impossible. I enjoyed my own lunch very much, by the way. It was on the next table, and it was free.', 'Alex: On the next table? Jonas… that was MY plate. With YOUR sauce.', 'Jonas: …What was that noise?', 'Joshua: That was you.', 'Jonas: The restaurant Glück Auf! They have the last free bathroom in town! OUT OF MY WAY!', 'Rafa: Oh no. Mine is starting again, too!');
     // 4. Race against Jonas
     await leg('Beat Jonas to Glück Auf', 'The restaurant, green roof', 'Get to the last free bathroom, in the restaurant Glück Auf behind the church, before Jonas does. He has cramps too and stops now and then.', 29, async r => {
@@ -196,7 +194,6 @@ export const canteen: Level = {
     await g.cheer();
   },
 };
-function stew() { const o = new THREE.Group(), s = new Shapes(0.04); s.box(0.95, 0.06, 0.6, '#c9824a', 0, 0, 0).cyl(0.26, 0.18, 0.18, '#ffffff', -0.12, 0.12, 0).cyl(0.22, 0.22, 0.04, '#8a4a2a', -0.12, 0.21, 0).cyl(0.09, 0.08, 0.22, '#8fd0ee', 0.32, 0.14, 0.05); o.add(s.mesh()); return o; }
 /** The emoji as a little figure: three swirls, big eyes and a smile */
 function poop(s: Shapes) {
   s.ball(0.5, '#8a5230', 0, 0.24, 0, 1, 0.5, 1).ball(0.38, '#97593a', 0, 0.52, 0, 1, 0.56, 1).ball(0.25, '#a56543', 0, 0.78, 0, 1, 0.62, 1).add(new THREE.ConeGeometry(0.12, 0.26, 10), '#a56543', 0.03, 0.98, 0, 0, 0, -0.3); s.ink = false;
