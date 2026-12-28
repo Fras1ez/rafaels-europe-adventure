@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Rafael's Europe Adventure</title>
-<meta name="claude:search" content="Rafael's Europe Adventure, a colourful low-poly third-person 3D adventure game in English. Rafa from Venezuela moves to Clausthal-Zellerfeld to study and travels on to Austria with his friends Alex and Joshua, while the villain Jonas gets in the way. Six story levels with quests: a laboratory, a Harz mountain hike, snow with a sledge run and a written petroleum engineering exam, an oilfield with broken wells and a production forecast, a wine tasting, and founding an oil company in Vienna. Played in landscape on a phone or with keyboard and mouse.">
+<meta name="claude:search" content="Rafael's Europe Adventure, a colourful low-poly third-person 3D adventure game in English and Spanish. Rafa from Venezuela moves to Clausthal-Zellerfeld to study and travels on to Austria with his friends Alex and Joshua, while the villain Jonas gets in the way. Six story levels with quests: a laboratory, a Harz mountain hike, snow with a sledge run and a written petroleum engineering exam, an oilfield with broken wells and a production forecast, a wine tasting, and founding an oil company in Vienna. Played in landscape on a phone or with keyboard and mouse.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- web --><link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -18,8 +18,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rafael's Europe">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <script type="module" crossorigin src="./assets/index-BLO0sxSI.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CCd-S6Cv.css">
+  <script type="module" crossorigin src="./assets/index-DETx-21j.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D67CipPE.css">
 </head>
 <body data-mode="load">
 <div id="stage">
@@ -29,21 +29,21 @@
     <div id="task" hidden><b id="tasktext"></b><span id="tasksub"></span></div>
     <div id="timer" hidden></div>
     <div id="count"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="9" ry="4.500" fill="#ffe2a0"/><path d="M3 10h18v3H3z" fill="#ffb01f"/><path d="M3 13h18c0 4-4 6-9 6s-9-2-9-6z" fill="#ffe2a0"/><circle cx="9" cy="7.500" r="1.200" fill="#c07a34"/><circle cx="14" cy="8.500" r="1.200" fill="#c07a34"/></svg><b id="arepas">0/6</b></div>
-    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button id="pause" aria-label="Pause" data-tr-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     <div id="pointer" hidden><i></i><b id="dist"></b></div>
     <div id="banner" aria-live="polite"></div>
     <div id="tip" hidden></div>
     <div id="stick"><div id="knob"></div></div>
-    <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg></button>
+    <button id="jump" aria-label="Jump" data-tr-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg></button>
     <button id="act" hidden><span id="actlabel"></span></button>
   </div>
   <div id="talk" hidden><div class="box"><i id="talkpic"></i><div><b id="talkname"></b><p id="talktext"></p></div><em>▼</em></div></div>
   <div id="panelwrap"><div id="panel" hidden></div></div>
   <div id="flash"></div><div id="fade"></div>
 
-  <main id="title"><h1><span>Rafael’s</span> Europe Adventure</h1><p>From Venezuela to Clausthal to Vienna</p><button id="start" class="big" disabled>Packing the suitcase …</button></main>
+  <main id="title"><h1><span data-tr="Rafael’s">Rafael’s</span> <i data-tr="Europe Adventure">Europe Adventure</i></h1><p data-tr="From Venezuela to Clausthal to Vienna">From Venezuela to Clausthal to Vienna</p><div class="first"><button id="start" class="big" disabled data-tr="Packing the suitcase …">Packing the suitcase …</button><div id="titlelang"></div></div></main>
   <section id="map"></section>
-  <div id="paused" class="sheet"><div><h1>Pause</h1><p id="pausetask"></p><p id="pausehow"></p><button id="resume" class="big">Continue</button><div class="two" id="pauseredo"><button id="redo">Start task again</button><button id="leave">Leave task for now</button></div><div class="two"><button id="restart">Restart level</button><button id="quit">To the map</button><button id="mute">Sound: on</button></div></div></div>
+  <div id="paused" class="sheet"><div><h1 data-tr="Pause">Pause</h1><p id="pausetask"></p><p id="pausehow"></p><button id="resume" class="big" data-tr="Continue">Continue</button><div class="two" id="pauseredo"><button id="redo" data-tr="Start task again">Start task again</button><button id="leave" data-tr="Leave task for now">Leave task for now</button></div><div class="two"><button id="restart" data-tr="Restart level">Restart level</button><button id="quit" data-tr="To the map">To the map</button><button id="mute">Sound: on</button></div></div></div>
   <div id="ended" class="sheet"><div id="endcard"></div></div>
 </div>
 </body>
