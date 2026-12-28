@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { play } from '../audio';
 import type { Level } from '../engine';
 import { decline, flange, needle, pumpSpeed, wires } from '../puzzles';
+import { txt } from '../lang';
 import { Villain } from '../villain';
 import { blobs, bush, flower, leafy, rnd, trail, World } from '../world';
 
@@ -24,7 +25,7 @@ export const oil: Level = {
       S.box(1.5, 1.3, 1.8, '#4d4a66', 0, 1, -2.9).cyl(0.3, 0.3, 1.9, '#22142e', 0, 1.4, -2.7, 0, 0, Math.PI / 2); w.solid(0, -2.9, 0, 2, 0, 0.9, 1.1); S.cyl(0.35, 0.45, 1.3, '#e2452f', 0, 0.65, 3.5).cyl(0.55, 0.55, 0.14, '#4d4a57', 0, 1.3, 3.5).cyl(0.14, 0.14, 0.8, '#8d93ab', 0, 1.7, 3.5).box(1.6, 0.24, 0.24, '#e2452f', 0.6, 0.9, 3.5); w.solid(0, 3.5, 0, 2, 0.6);
       for (const [a, b, l, t] of [[0, 5, 5.4, 0], [0, -5, 5.4, 0], [3, 0, 10, 1], [-3, 0, 10, 1]] as const) { const cnt = Math.round(l / 1.8); for (let i = 0; i <= cnt; i++) { const o = -l / 2 + (i * l) / cnt; if (!t && b > 0) continue; S.box(0.12, 1, 0.12, '#ffc22e', t ? a : o, 0.5, t ? o : b); } if (t || b < 0) S.box(t ? 0.08 : l, 0.1, t ? l : 0.08, '#ffc22e', a, 0.95, b); }
     });
-    WELLS.forEach((q, i) => { const dx = Math.sin(q.ry), dz = Math.cos(q.ry); w.sign(`WELL ${i + 1}`, 2.2, 0.8, q.c, '#ffffff', q.x + dx * 5.6 - dz * 3.9, 2, q.z + dz * 5.6 + dx * 3.9, q.ry, 1); });
+    WELLS.forEach((q, i) => { const dx = Math.sin(q.ry), dz = Math.cos(q.ry); w.sign(txt`WELL ${i + 1}`, 2.2, 0.8, q.c, '#ffffff', q.x + dx * 5.6 - dz * 3.9, 2, q.z + dz * 5.6 + dx * 3.9, q.ry, 1); });
     // Gathering station in the middle
     for (const [x, z] of [[-5, 0], [-5, 5.5]]) { w.drum(2.1, 4, '#ffffff', x, 0, z, 26); S.cyl(2.2, 2.2, 0.25, '#38808c', x, 4.05, z, 0, 0, 0, 26).cyl(2.12, 2.12, 0.6, '#38808c', x, 2.4, z, 0, 0, 0, 26); }
     w.block(5.6, 3, 3.4, '#f3ead9', 5.6, 0, 1.6); S.box(6, 0.25, 3.8, '#e2452f', 5.6, 3.1, 1.6).box(1.1, 2.1, 0.12, '#3d6b46', 4.4, 1.05, 3.34).box(1.8, 1, 0.12, '#8fd0ee', 6.8, 1.8, 3.34); w.sign('FIELD OFFICE', 3.2, 0.7, '#22142e', '#ffc22e', 5.6, 3.65, 3.2);
@@ -49,24 +50,24 @@ export const oil: Level = {
       let a = i * 1.3; const pose = () => { beam.rotation.x = Math.sin(a) * 0.24; crank.rotation.x = a + Math.PI / 2; rod.position.y = 2.9 - Math.sin(a) * 0.75; }; pose(); g.each(dt => { a += dt * 1.9 * running[i]; pose(); }); return o; });
     void beams; const at = (i: number, x: number, y: number, z: number) => { const q = WELLS[i]; return new THREE.Vector3(q.x + x * Math.cos(q.ry) + z * Math.sin(q.ry), y, q.z - x * Math.sin(q.ry) + z * Math.cos(q.ry)); };
     let k = 0; g.each(dt => { if ((k -= dt) > 0) return; k = 0.12; if (!running[1]) g.burst(at(1, 1.6, 0.9, 3.5), '#2b1a22', 3, { up: 5, spread: 1.6, size: 0.16 }); if (!running[2]) { if (Math.random() < 0.3) g.burst(at(2, 0, 1.8, -2.6), '#ffe14a', 6, { up: 4, spread: 2.5, size: 0.08, life: 0.4 }); g.burst(at(2, 0, 1.9, -2.6), '#6a6478', 1, { up: 2.4, spread: 0.6, size: 0.4, g: -1, life: 1.4 }); } if (!running[0]) g.burst(at(0, 0, 2, -2.7), '#c9c4d6', 1, { up: 1.6, spread: 0.7, size: 0.3, g: -1, life: 1.1 }); });
-    const flow = [240, 210, 190, 180], counter = document.createElement('div'); counter.className = 'counter'; document.getElementById('hud')!.append(counter); const show = () => { counter.textContent = `${Math.round(barrels)} barrels a day`; }; show();
+    const flow = [240, 210, 190, 180], counter = document.createElement('div'); counter.className = 'counter'; document.getElementById('hud')!.append(counter); const show = () => { counter.textContent = txt`${Math.round(barrels)} barrels a day`; }; show();
     const rise = g.each(dt => { const goal = flow.reduce((s, f, i) => s + (running[i] ? f : 0), 0); if (Math.abs(goal - barrels) > 0.5) { barrels += (goal - barrels) * Math.min(1, dt * 2.5); show(); } });
     try {
       await g.wait(0.5);
       await g.say('Rafa: Pump jacks between vineyards! It smells of oil and grapes.', 'Joshua: Welcome to the Weinviertel. Oil has been produced here since the 1930s.', 'Alex: And our first contract as engineers. Hard hats on, let’s find the field manager.');
       g.task('Talk to Frau Huber', 'At the field office'); await g.use({ x: 3.6, z: 7.2, label: 'Talk', r: 2.8 }); huber.pose = 'wave';
       await g.say('Frau Huber: Servus! You must be the new engineers. Good timing: last night’s storm took out all four wells.', 'Rafa: All four? On our first day?', 'Frau Huber: Each one has a different problem. Repair them in any order you like. Franz has spare parts in the workshop.'); huber.pose = 'idle';
-      let belt = false, asked = false, fixed = 0; const left = [0, 1, 2, 3], sub = () => g.task('Repair the 4 wells', `${fixed} of 4 are pumping`); sub();
+      let belt = false, asked = false, fixed = 0; const left = [0, 1, 2, 3], sub = () => g.task('Repair the 4 wells', txt`${fixed} of 4 are pumping`); sub();
       const beltMesh = () => { const o = new THREE.Group(); const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 20), new THREE.MeshToonMaterial({ color: '#3a3550' })); m.rotation.x = 1.1; o.add(m); return o; };
       while (left.length) {
         const list = left.map(i => { const p = at(i, 0, 0, i === 1 ? 5 : i === 0 || i === 2 ? -4.9 : 5); const side = i === 0 || i === 2 ? at(i, 2.1, 0, -2.9) : p; return { x: side.x, z: side.z, y: 0, label: i === 0 && !belt ? 'Inspect' : 'Repair', r: 2.5, hidden: i === 0 && asked && !belt }; }); if (asked && !belt) list.push({ x: 3, z: 12.6, y: 0, label: 'Get belt', r: 2.7, hidden: false });
-        const n = await g.useAny(list); if (n >= left.length) { belt = true; franz.pose = 'wave'; g.hero.carry(beltMesh()); await g.say('Franz: One drive belt, size “huge”. Put it on tight, but not too tight.', 'Rafa: How tight is that?', 'Franz: You hear it when it’s wrong.'); g.hero.carry(beltMesh()); g.task('Bring the belt to well 1', `${fixed} of 4 are pumping`); franz.pose = 'idle'; continue; }
+        const n = await g.useAny(list); if (n >= left.length) { belt = true; franz.pose = 'wave'; g.hero.carry(beltMesh()); await g.say('Franz: One drive belt, size “huge”. Put it on tight, but not too tight.', 'Rafa: How tight is that?', 'Franz: You hear it when it’s wrong.'); g.hero.carry(beltMesh()); g.task('Bring the belt to well 1', txt`${fixed} of 4 are pumping`); franz.pose = 'idle'; continue; }
         const i = left[n];
         if (i === 0) { if (!belt) { asked = true; await g.say('Rafa: The drive belt is torn. The motor turns, but nothing moves.', 'Alex: Franz in the workshop must have a new one.'); g.task('Get a belt from Franz', 'At the orange workshop'); continue; } g.hero.carry(null); await g.attempt('Tension the drive belt', 'Press Tighten while the needle is in the green zone. You need three hits, and a miss takes one away.', () => needle(g, 'Tension the drive belt', 'Press when the needle is in the green, three times.', 3, 'Tighten', 'chain')); }
         if (i === 1) { await g.say('Joshua: The flange at the wellhead is leaking. Close it before the flowers turn black!'); await g.attempt('Seal the pipeline', 'Tighten all six bolts. After each bolt, tighten the one directly opposite, then pick a new pair. In the wrong order the flange leaks and you start over.', () => flange(g)); }
         if (i === 2) { await g.say('Alex: Sparks and smoke. But this was no storm. Somebody has plugged every wire into the wrong socket.', 'Rafa: And left a business card. “Jonas. Better than you.” Of course.', 'Joshua: Power off first. Then we sort the wires.'); await g.attempt('Repair the control panel', 'Tap a wire on the left, then the one on the right with the same colour and sign. Join all four pairs, then switch the power on.', () => wires(g)); }
         if (i === 3) { await g.say('Rafa: Hear that? Bang… bang… The pump is running faster than the oil can flow in.', 'Joshua: That’s called fluid pound. It breaks the rods if nobody stops it.'); await g.attempt('Stop the pounding pump', 'Find the pump speed that gives the most oil while the pump stays at least 95% full. Too fast and it pounds, too slow and oil stays in the ground.', () => pumpSpeed(g)); }
-        running[i] = 1; left.splice(n, 1); fixed++; play('win'); g.shout(`Well ${i + 1} is pumping!`); g.burst(at(i, 0, 5, 0), '#ffc22e', 24, { up: 6 }); if (g.hero.pose === 'carry') g.task('Bring the belt to well 1', `${fixed} of 4 are pumping`); else sub(); await g.wait(0.8);
+        running[i] = 1; left.splice(n, 1); fixed++; play('win'); g.shout(txt`Well ${i + 1} is pumping!`); g.burst(at(i, 0, 5, 0), '#ffc22e', 24, { up: 6 }); if (g.hero.pose === 'carry') g.task('Bring the belt to well 1', txt`${fixed} of 4 are pumping`); else sub(); await g.wait(0.8);
       }
       g.task('Report to Frau Huber', 'At the field office'); await g.use({ x: 3.6, z: 7.2, label: 'Talk', r: 2.8 });
       await g.say('Frau Huber: All four are nodding again. Beautiful! Now the hard part: Vienna wants a forecast.', 'Frau Huber: How much oil will we produce in the next ten years? You have six years of data.', 'Rafa: The pressure falls, so the rate falls. We need the decline curve. Joshua, your laptop!'); await jonas.appear();

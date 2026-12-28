@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Person, type Look, type Outfit } from './people';
 import { gradient, ink, Shapes, toon } from './shapes';
 import type { Sound } from './audio';
+import { tr } from './lang';
 
 export interface Solid { x: number; z: number; y0: number; y1: number; r: number; hx: number; hz: number; c: number; s: number; off?: boolean; /** Stops people but not the camera */ soft?: boolean }
 export interface Mood { top: string; bottom: string; sun: string; power: number; ambient: number; ground: string; from: [number, number, number]; near?: number; far?: number; hills?: string | null; snowcaps?: boolean; fall?: 'snow' | null }
@@ -103,7 +104,7 @@ export class World {
   }
   /** Flat sign with text. post: height of the posts below it, 0 = hangs on a wall */
   sign(text: string, w: number, h: number, bg: string, fg: string, x: number, y: number, z: number, ry = 0, post = 0) {
-    const m = label(text, w, h, bg, fg), p = this.spot(x, z, y); m.position.copy(p); m.rotation.y = this.angle + ry; this.group.add(m);
+    const m = label(tr(text), w, h, bg, fg), p = this.spot(x, z, y); m.position.copy(p); m.rotation.y = this.angle + ry; this.group.add(m);
     const n = [Math.sin(ry), Math.cos(ry)]; this.S.box(w + 0.16, h + 0.16, 0.1, '#22142e', x - n[0] * 0.07, y, z - n[1] * 0.07, 0, ry);
     if (post) for (const d of w > 1.6 ? [-1, 1] : [0]) { const px = x - n[0] * 0.1 + Math.cos(ry) * d * w * 0.4, pz = z - n[1] * 0.1 - Math.sin(ry) * d * w * 0.4; this.S.cyl(0.07, 0.07, y, '#8a5a34', px, y / 2, pz); this.solid(px, pz, 0, y, 0.1); }
     return m;
