@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { play } from '../audio';
 import type { Game } from '../engine';
+import { tr, txt } from '../lang';
 import type { Person } from '../people';
 import { Shapes } from '../shapes';
 import { label } from '../world';
@@ -22,7 +23,7 @@ export async function toiletDuty(g: Game, boss: { p: Person; yell: (text: string
   /** Hands the controls to one of the three; the others take over the places of his friends */
   const lead = (p: Person) => { if (p === g.alex) [g.hero, g.alex] = [g.alex, g.hero]; else if (p === g.joshua) [g.hero, g.joshua] = [g.joshua, g.hero]; for (const c of crew) c.root.visible = true; };
   const stand = (p: Person, x: number, z: number, yaw: number) => { p.pos.set(X(x), 0, Z(z)); p.yaw = yaw; p.speed = 0; };
-  const meter = (text: string, cls = '') => { const bar = document.createElement('div'); bar.className = `meter ${cls}`; bar.innerHTML = `<span>${text}</span><i></i>`; document.getElementById('hud')!.append(bar); return { set: (v: number, low = false) => { (bar.lastElementChild as HTMLElement).style.setProperty('--v', String(Math.max(0, v))); bar.classList.toggle('low', low); }, off: () => bar.remove() }; };
+  const meter = (text: string, cls = '') => { const bar = document.createElement('div'); bar.className = `meter ${cls}`; bar.innerHTML = `<span>${tr(text)}</span><i></i>`; document.getElementById('hud')!.append(bar); return { set: (v: number, low = false) => { (bar.lastElementChild as HTMLElement).style.setProperty('--v', String(Math.max(0, v))); bar.classList.toggle('low', low); }, off: () => bar.remove() }; };
 
   /** Puts the player next to toilet i, seen from the front, and lets Frau Krüger yell until body is done */
   const atWork = async (i: number, tool: THREE.Object3D, yells: string[], body: (at: THREE.Vector3) => Promise<void>) => {
@@ -55,7 +56,7 @@ export async function toiletDuty(g: Game, boss: { p: Person; yell: (text: string
     await g.fade(() => {
       lead(p); g.place(X(x), Z(1.6), Math.PI); crew.forEach((c, k) => { c.carry(k > i ? brush() : null); if (k !== i) stand(c, STALLS[k] + (k < i ? -1 : 1) * 1.5, -1.6, 0); }); p.carry(brush()); stand(boss.p, x + 2.1, -1.4, -0.5);
     });
-    g.shout(`${p.name}’s turn!`, 1.4);
+    g.shout(txt`${p.name}’s turn!`, 1.4);
     try { await g.attempt(title, how, async () => { dirt[i].visible = flies[i].visible = true; dirt[i].scale.setScalar(1); tie.visible = false; g.task(title, sub); await body(); }); } finally { lead(rafa); }
   };
   const toToilet = (i: number, label: string) => g.use({ x: X(STALLS[i]), z: Z(BACK + 1.2), label, r: 2.2 });
@@ -76,10 +77,10 @@ export async function toiletDuty(g: Game, boss: { p: Person; yell: (text: string
       await toToilet(1, 'Clean'); g.task('Unblock toilet 2', 'Plunge when the mark is in the green');
       const pump = plunger();
       await atWork(1, pump, ['WITH FEELING!', 'NOT ON MY WALLS!', 'IS THAT ALL YOU CAN DO?'], async at => {
-        const bar = meter('🪠 0 of 5', 'aim'), text = document.querySelector('.meter.aim span')!, h = g.hero; let phase = 0, hits = 0, down = 0;
+        const bar = meter(txt`🪠 ${0} of 5`, 'aim'), text = document.querySelector('.meter.aim span')!, h = g.hero; let phase = 0, hits = 0, down = 0;
         g.tool = { label: 'Plunge!', ready: () => down <= 0, use: () => {
           down = 0.45; if (Math.abs(Math.sin(phase)) < 0.36) { hits++; play('bubble'); play('thud', 0, 0, 0.5); g.burst(at, '#8fb0a0', 6, { up: 2, spread: 1 }); }
-          else { hits = Math.max(0, hits - 1); play('splash'); g.shout('Splash!', 0.8); g.burst(at, '#7f8f4a', 22, { up: 5.5, spread: 1.8 }); } text.textContent = `🪠 ${hits} of 5`;
+          else { hits = Math.max(0, hits - 1); play('splash'); g.shout('Splash!', 0.8); g.burst(at, '#7f8f4a', 22, { up: 5.5, spread: 1.8 }); } text.textContent = txt`🪠 ${hits} of 5`;
         } };
         try { await g.until(dt => { if (g.frozen) return false; down -= dt; phase += dt * (2.1 + hits * 0.22); bar.set(0.5 + Math.sin(phase) * 0.5); h.pose = down > 0 ? 'work' : 'carry'; pump.position.set(0, down > 0 ? 0.36 : 0.42, down > 0 ? -0.26 : 0); return hits >= 5 && down <= 0; }); } finally { bar.off(); g.tool = null; h.pose = 'carry'; }
         // Whatever was stuck shoots out
@@ -115,7 +116,7 @@ export async function toiletDuty(g: Game, boss: { p: Person; yell: (text: string
 function buildRoom(g: Game): THREE.Group {
   const w = g.world, room = new THREE.Group(), H = 8; room.position.set(ROOM.x, 0, ROOM.z); room.visible = false; w.group.add(room);
   const part = (shadow: boolean, build: (s: Shapes) => void) => { const s = new Shapes(0.06); build(s); const m = s.mesh(); m.castShadow = shadow; room.add(m); };
-  const solid = (x: number, z: number, hx: number, hz: number, h: number, y = 0) => w.solid(ROOM.x + x, ROOM.z + z, y, h, 0, hx, hz), sign = (t: string, sw: number, sh: number, bg: string, fg: string, x: number, y: number, z: number, ry = 0) => { const m = label(t, sw, sh, bg, fg); m.position.set(x, y, z); m.rotation.y = ry; room.add(m); };
+  const solid = (x: number, z: number, hx: number, hz: number, h: number, y = 0) => w.solid(ROOM.x + x, ROOM.z + z, y, h, 0, hx, hz), sign = (t: string, sw: number, sh: number, bg: string, fg: string, x: number, y: number, z: number, ry = 0) => { const m = label(tr(t), sw, sh, bg, fg); m.position.set(x, y, z); m.rotation.y = ry; room.add(m); };
   // Floor and walls cast no shadow, so that the room stays bright
   part(false, s => {
     s.ink = false; for (let i = 0; i < 18; i++) for (let j = 0; j < 13; j++) s.box(1, 0.04, 1, (i + j) % 2 ? '#e9f2f4' : '#a9cfd2', i - 8.5, 0, j - 6);

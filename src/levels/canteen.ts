@@ -8,6 +8,7 @@ import { Villain } from '../villain';
 import { blobs, bush, flower, leafy, rnd, tiles, trail, World } from '../world';
 import { BUSH, lunch, lunchTray } from './meal';
 import { church } from './snow';
+import { tr, txt } from '../lang';
 import { toiletDuty } from './toilets';
 
 const face = (brow: string, more = {}) => ({ brow, ...more });
@@ -109,7 +110,7 @@ export const canteen: Level = {
     };
     /** Strength runs out while Rafa runs; every few seconds a cramp has to be held back */
     const rush = (seconds: number) => {
-      let left = 1, next = 3.2, cramp = 0; const bar = document.createElement('div'); bar.className = 'meter'; bar.innerHTML = '<span>💩 Hold on, Rafa! 💩</span><i></i>'; document.getElementById('hud')!.append(bar);
+      let left = 1, next = 3.2, cramp = 0; const bar = document.createElement('div'); bar.className = 'meter'; bar.innerHTML = `<span>${tr('💩 Hold on, Rafa! 💩')}</span><i></i>`; document.getElementById('hud')!.append(bar);
       const calm = () => { cramp = 0; sign.visible = false; next = 3.4 + Math.random() * 2; g.tool = null; g.speedFactor = 1; };
       const off = g.each(dt => {
         if (g.frozen) return; left -= dt / seconds;
@@ -121,7 +122,7 @@ export const canteen: Level = {
     };
     type Rush = ReturnType<typeof rush>; const JOKES = ['Joshua: Good thing I always pack spare trousers. Never ask why.', 'Alex: Nobody saw anything. Well, the whole market saw it. Again!', 'Joshua: That was the bush of the mayor, Rafa. Once more!'];
     /** One stretch of running; too slow means back to its beginning */
-    const leg = (title: string, sub: string, how: string, seconds: number, body: (r: Rush) => Promise<boolean>) => g.attempt(title, how + HOLD, async () => {
+    const leg = (title: string, sub: string, how: string, seconds: number, body: (r: Rush) => Promise<boolean>) => g.attempt(title, tr(how) + tr(HOLD), async () => {
       const { x, z } = g.hero.pos, yaw = g.yaw;
       for (let n = 0; ; n++) {
         g.task(title, sub); const r = rush(seconds); let ok = false; try { ok = await body(r); } finally { r.stop(); }
@@ -154,7 +155,7 @@ export const canteen: Level = {
     await leg('Run to the main building', 'Ask Prof. Ganzer', 'Run to the red main building and ask Prof. Ganzer. One of four doors is the bathroom. It is not next to door 1 and not at the end of the row.', 26, async r => {
       if (!clue) { if (!await reach(r, { x: 25, z: -8, label: 'Ask', r: 2.8 })) return false; await ask(); }
       g.task('Find the bathroom door', 'Not beside 1, not at the end'); const open = [0, 1, 2, 3];
-      for (;;) { const k = await g.useAny(open.map(i => ({ x: 27.6, z: UNI.z + DOORS[i], label: `Door ${i + 1}`, r: 1.9 })), r.empty); if (k < 0) return false; const i = open[k]; if (i === RIGHT) return true; open.splice(k, 1); r.lose(0.12); g.oops('clack'); g.tip('Joshua', WRONG[i]); }
+      for (;;) { const k = await g.useAny(open.map(i => ({ x: 27.6, z: UNI.z + DOORS[i], label: txt`Door ${i + 1}`, r: 1.9 })), r.empty); if (k < 0) return false; const i = open[k]; if (i === RIGHT) return true; open.splice(k, 1); r.lose(0.12); g.oops('clack'); g.tip('Joshua', WRONG[i]); }
     });
     prof.pose = 'wave'; await relief('Saved again!'); await g.say('Rafa: Beautiful tiles. Built for eternity.', 'Prof. Ganzer: You may write your thesis about them. But… do you hear those footsteps? That is Frau Krüger, our institute secretary. Rafael, I was never here.'); prof.pose = 'idle';
     // Frau Krüger
@@ -172,7 +173,7 @@ export const canteen: Level = {
     await g.say('Henning: Moin. Bathroom? Costs fifty cents, if you’re not drinking.', 'Rafa: Alex! Money! Fast!', 'Alex: I had five coins… my pocket has a hole. They must be lying around here on the street!');
     await leg('Find 50 cents', '0 of 5 coins', 'Alex lost five coins on the street near the bar. Walk into them to pick them up, then go back to Henning.', 28, async r => {
       const coins = COINS.map(([x, z]) => w.thing(s => { s.cyl(0.42, 0.42, 0.12, '#ffc22e', 0, 0, 0, Math.PI / 2, 0, 0, 18).cyl(0.28, 0.28, 0.14, '#ffe28a', 0, 0, 0, Math.PI / 2, 0, 0, 18); }, x, 0.9, z));
-      try { if (!await g.collect(coins.map(o => ({ o })), n => g.task('Find 50 cents', `${n} of 5 coins`), 1.6, r.empty)) return false; } finally { coins.forEach(o => o.removeFromParent()); }
+      try { if (!await g.collect(coins.map(o => ({ o })), n => g.task('Find 50 cents', txt`${n} of 5 coins`), 1.6, r.empty)) return false; } finally { coins.forEach(o => o.removeFromParent()); }
       g.task('Pay Henning', 'Quickly!'); return reach(r, { x: -18.2, z: -29.4, label: 'Pay', r: 2.7 });
     }); henning.pose = 'wave';
     await relief('Best 50 cents ever!'); await g.say('Rafa: Three bathrooms in one lunch break. That must be a record.', 'Henning: The record is five. Also bean stew.'); henning.pose = 'idle'; leftover.visible = false; await jonas.appear();

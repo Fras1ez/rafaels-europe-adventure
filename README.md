@@ -11,6 +11,10 @@ Rafa from Venezuela studies in Clausthal-Zellerfeld, earns the German passport a
 `src/levels/` holds one file per level, `src/puzzles.ts` the puzzles, `src/engine.ts` the story and movement, `src/villain.ts` Jonas, `src/world.ts` the building kit.
 Up to five players can save their progress (`src/save.ts`), only in their own browser. There is no server code.
 
+## Languages
+
+The game is written in English. `src/es.ts` lists the Spanish text for every English one; texts that are missing there appear in English. `src/lang.ts` does the look-up: `tr('text')`, or txt`${n} of 4` for texts with values. Conversations, tasks, buttons and signs are looked up on their own, so a new text usually only needs a line in `src/es.ts`. If you change an English text, change its line there too. The language is chosen on the title screen or the map and saved in the browser.
+
 ## Deploy
 
 GitHub Pages serves the branch `gh-pages`, which holds only the finished build. To update the game, commit to `main`, then run `npm run deploy`.

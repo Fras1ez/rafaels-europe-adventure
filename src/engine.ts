@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { blip, play, type Sound } from './audio';
 import type { HeroId } from './faces';
 import type { Input } from './input';
+import { tr, txt } from './lang';
 import { HEROES, Person, portrait, type Look, type Outfit } from './people';
 import { rnd, type Mood, type World } from './world';
 import { Shapes } from './shapes';
@@ -86,7 +87,7 @@ export class Game {
         try { return await body(); } catch (e) { if (e !== AGAIN) throw e; }
         restore(); this.now = null; const p = this.hero.pos;
         if (this.leaving) { this.task(title, 'Stopped. Come back when you are ready'); await this.use({ x: p.x, z: p.z, y: p.y, label: 'Start again', r: 2.6 }); restore(); }
-        await this.say(`Alex: Once more from the start! ${how}`);
+        await this.say(txt`Alex: Once more from the start! ${tr(how)}`);
       }
     } finally { this.now = null; }
   }
@@ -109,7 +110,7 @@ export class Game {
   private who(name: string): { look: Look; person?: Person } { const p = [this.hero, this.alex, this.joshua, ...this.world.people].find(q => q.name === name); if (!p) throw new Error(`Nobody called ${name}`); return { look: p.look, person: p }; }
   /** Conversation; every line starts with the speaker: "Alex: Hello!" */
   async say(...lines: string[]) {
-    this.frozen++; this.input.tap = false; const box = $('talk'), text = $('talktext'), cast = [...new Set(lines.map(l => l.slice(0, l.indexOf(':'))))].map(n => this.who(n).person!).filter(Boolean);
+    lines = lines.map(tr); this.frozen++; this.input.tap = false; const box = $('talk'), text = $('talktext'), cast = [...new Set(lines.map(l => l.slice(0, l.indexOf(':'))))].map(n => this.who(n).person!).filter(Boolean);
     const guest = cast.find(c => ![this.hero, this.alex, this.joshua].includes(c)); this.guest = guest && guest.pos.distanceTo(this.hero.pos) < 6 ? guest : null;
     // A friend who got stuck somewhere joins the group
     if (this.friendsFollow) for (const f of [this.alex, this.joshua]) if (f.pos.distanceTo(this.hero.pos) > 7) { f.pos.copy(this.hero.pos).add(new THREE.Vector3(-Math.sin(this.yaw) * 1.4, 0, -Math.cos(this.yaw) * 1.4)); f.pos.y = this.world.resolve(f.pos, 0.4, 2.1); }
@@ -123,7 +124,7 @@ export class Game {
     try {
       for (const l of lines) {
         const k = l.indexOf(':'), { look, person } = this.who(l.slice(0, k)), full = l.slice(k + 1).trim(); let n = 0, done = false, said = 0;
-        $('talkname').textContent = look.name; $('talkpic').style.backgroundImage = `url("${portrait(look)}")`; $('talkpic').style.backgroundColor = look.skin; text.textContent = ''; box.hidden = false; box.classList.remove('done');
+        $('talkname').textContent = tr(look.name); $('talkpic').style.backgroundImage = `url("${portrait(look)}")`; $('talkpic').style.backgroundColor = look.skin; text.textContent = ''; box.hidden = false; box.classList.remove('done');
         await this.until(dt => {
           if (person) person.talk = n < full.length ? 0.2 : 0;
           if (n < full.length) { n = Math.min(full.length, n + dt * 48); if (this.input.tap) { n = full.length; this.input.tap = false; } text.textContent = full.slice(0, Math.floor(n)); if (n - said > 3) { said = n; blip(look.pitch ?? 1); } if (n >= full.length) box.classList.add('done'); }
@@ -135,9 +136,9 @@ export class Game {
   }
   private guest: Person | null = null; private yawTo: number | null = null;
   /** Short remark from a friend while the game goes on */
-  tip(who: string, text: string, s = 4.5) { const { look, person } = this.who(who), box = $('tip'); box.hidden = false; box.replaceChildren(Object.assign(document.createElement('b'), { textContent: look.name }), ' ' + text); if (person) person.talk = 1; blip(look.pitch ?? 1); this.tipLeft = s; }
+  tip(who: string, text: string, s = 4.5) { const { look, person } = this.who(who), box = $('tip'); box.hidden = false; box.replaceChildren(Object.assign(document.createElement('b'), { textContent: tr(look.name) }), ' ' + tr(text)); if (person) person.talk = 1; blip(look.pitch ?? 1); this.tipLeft = s; }
   private tipLeft = 0;
-  task(text: string, sub = '') { const b = $('task'), fresh = $('tasktext').textContent !== text; b.hidden = false; $('tasktext').textContent = text; $('tasksub').textContent = sub; if (fresh) { b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); play('step'); } }
+  task(text: string, sub = '') { text = tr(text); const b = $('task'), fresh = $('tasktext').textContent !== text; b.hidden = false; $('tasktext').textContent = text; $('tasksub').textContent = tr(sub); if (fresh) { b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); play('step'); } }
   timer(s: number | null, low = 10) { const b = $('timer'); b.hidden = s === null; if (s !== null) { b.textContent = `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`; b.classList.toggle('low', s < low); } }
   private add(s: Spot): Live { const pos = new THREE.Vector3(s.x, s.y ?? this.world.height(s.x, s.z), s.z), l: Live = { ...s, pos, mark: marker(), used: false, progress: 0 }; l.mark.visible = !s.hidden; this.world.group.add(l.mark); this.spots.add(l); return l; }
   private drop(l: Live) { this.spots.delete(l); l.mark.removeFromParent(); }
@@ -158,12 +159,12 @@ export class Game {
   /** Opens a sheet over the game; build fills it and calls done with the result */
   async panel<T>(build: (el: HTMLElement, done: (v: T) => void) => void): Promise<T> {
     const el = $('panel'); let out: { v: T } | null = null; this.frozen++; document.body.classList.add('busy'); el.replaceChildren(); el.hidden = false; el.className = ''; this.input.reset();
-    const stop = document.createElement('button'); stop.className = 'leave'; stop.textContent = 'Stop'; stop.onclick = () => this.onStop(); const keep = () => { if (this.now && stop.parentNode !== el) el.append(stop); };
+    const stop = document.createElement('button'); stop.className = 'leave'; stop.textContent = tr('Stop'); stop.onclick = () => this.onStop(); const keep = () => { if (this.now && stop.parentNode !== el) el.append(stop); };
     try { build(el, v => { out ??= { v }; }); keep(); await this.until(() => { keep(); return !!out; }); return out!.v; } finally { this.frozen--; el.hidden = true; el.replaceChildren(); el.className = ''; if (!this.frozen) document.body.classList.remove('busy'); this.input.reset(); }
   }
   async fade(mid: () => void | Promise<void>) { const f = $('fade'); f.classList.add('on'); this.frozen++; try { await this.wait(0.45); await mid(); await this.wait(0.2); } finally { this.frozen--; f.classList.remove('on'); } }
   /** Headline across the picture */
-  shout(text: string, s = 1.6) { const b = $('banner'); b.textContent = text; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); this.bannerLeft = s; }
+  shout(text: string, s = 1.6) { const b = $('banner'); b.textContent = tr(text); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); this.bannerLeft = s; }
   private bannerLeft = 0;
   oops(sound: Sound = 'bad') { this.mistakes++; play(sound); }
   burst(at: THREE.Vector3, color: string, n = 12, o: { up?: number; spread?: number; size?: number; life?: number; g?: number } = {}) {
@@ -238,13 +239,13 @@ export class Game {
     if (this.frozen || !this.running) { btn.hidden = true; return; }
     for (const s of this.spots) if (s !== best) s.progress = Math.max(0, s.progress - dt);
     if (best) {
-      btn.hidden = false; $('actlabel').textContent = best.label; let done = false;
+      btn.hidden = false; $('actlabel').textContent = tr(best.label); let done = false;
       if (best.hold) { if (this.input.act) { best.progress += dt; this.hero.pose = 'work'; this.hero.yaw = turn(this.hero.yaw, Math.atan2(best.pos.x - h.x, best.pos.z - h.z), dt * 9); } else { best.progress = Math.max(0, best.progress - dt); if (this.hero.pose === 'work') this.hero.pose = 'idle'; } done = best.progress >= best.hold; btn.style.setProperty('--p', String(best.progress / best.hold)); }
       else { btn.style.setProperty('--p', '0'); done = this.input.tap; }
       if (done) { best.used = true; this.input.tap = this.input.act = false; if (this.hero.pose === 'work') this.hero.pose = 'idle'; play('tap'); btn.style.setProperty('--p', '0'); }
     } else {
       if (this.hero.pose === 'work') this.hero.pose = 'idle'; btn.style.setProperty('--p', '0'); btn.hidden = !this.tool;
-      if (this.tool) { $('actlabel').textContent = this.tool.label; btn.classList.toggle('wait', !this.tool.ready()); if (this.input.tap && this.tool.ready()) this.tool.use(); }
+      if (this.tool) { $('actlabel').textContent = tr(this.tool.label); btn.classList.toggle('wait', !this.tool.ready()); if (this.input.tap && this.tool.ready()) this.tool.use(); }
     }
     if (best) btn.classList.remove('wait');
   }

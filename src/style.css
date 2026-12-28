@@ -107,3 +107,8 @@ body:not(.touch) #act::after { content: " E"; margin-left: 9px; font: 900 13px N
 /* Stop button on questions and tasks, and what the pause sheet says about them */
 #panel { position: relative; } #panel .leave { position: absolute; top: 5px; right: 8px; min-height: 30px; padding: 0 14px; font-size: 14px; background: #fff; } #panel:has(.leave) h2 { padding-right: 84px; }
 #pausetask { font-weight: 900; } #pausehow { font-size: 15px; line-height: 1.3; } #paused > div:has(#pausehow:not([hidden])) { width: min(100%, 600px); }
+
+/* Language */
+.first { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; } #title h1 i { font-style: normal; }
+.corner { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 24px - var(--l) - var(--r)); } .lang { display: flex; } .lang button { font-size: 13px; min-height: 40px; padding: 4px 11px; } .lang button:first-child { border-radius: 13px 0 0 13px; border-right-width: 0; } .lang button:last-child { border-radius: 0 13px 13px 0; } .lang [aria-pressed=true] { background: var(--gold); }
+[data-mode=load] #titlelang { visibility: hidden; }

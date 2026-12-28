@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { play } from '../audio';
 import type { Level } from '../engine';
 import { coreFlow, mudMixer, quiz } from '../puzzles';
+import { tr, txt } from '../lang';
 import { Villain } from '../villain';
 import { flower, leafy, rnd, tiles, World } from '../world';
 
@@ -84,7 +85,7 @@ export const lab: Level = {
     await g.fade(() => { for (const p of [g.hero, g.alex, g.joshua]) p.dress('lab'); }); g.tip('Joshua', 'Suits you! You look like you already failed two exams.');
     g.task('Talk to Prof. Ganzer'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 });
     await g.say('Prof. Ganzer: Ah, our new student! Rafael, right? I have a problem, so now you have one too.', 'Prof. Ganzer: Three rock cores went missing in my own lab. Find them and bring them to the core bench.', 'Rafa: Three rocks in a room full of rocks. No problem.', 'Alex: One is up on the gallery, I think. The stairs are in the back corners.');
-    g.task('Find the 3 rock cores', '0 of 3'); await g.attempt('Find the 3 rock cores', 'Three rock cores are hidden in the laboratory. Follow the yellow arrows and walk into a core to pick it up. One is up on the gallery, with stairs in the back corners.', () => { g.task('Find the 3 rock cores', '0 of 3'); return g.collect(cores.map(o => ({ o })), n => g.task('Find the 3 rock cores', `${n} of 3`), 1.7); });
+    g.task('Find the 3 rock cores', '0 of 3'); await g.attempt('Find the 3 rock cores', 'Three rock cores are hidden in the laboratory. Follow the yellow arrows and walk into a core to pick it up. One is up on the gallery, with stairs in the back corners.', () => { g.task('Find the 3 rock cores', '0 of 3'); return g.collect(cores.map(o => ({ o })), n => g.task('Find the 3 rock cores', txt`${n} of 3`), 1.7); });
     g.task('Measure the porosity', 'At the core bench'); await g.use({ x: -12, z: -3, label: 'Measure', r: 2.4 });
     const pic = (c: string, holes: number) => { const s = document.createElement('div'); let dots = ''; const r = rnd(holes + 3); for (let i = 0; i < holes; i++) dots += `<circle cx="${52 + r() * 96}" cy="${40 + r() * 130}" r="${3 + r() * 4}" fill="#22142e" opacity=".75"/>`; s.innerHTML = `<svg viewBox="0 0 200 200"><path d="M40 34v132c0 12 27 22 60 22s60-10 60-22V34z" fill="${c}" stroke="#22142e" stroke-width="6"/>${dots}<ellipse cx="100" cy="34" rx="60" ry="20" fill="${c}" stroke="#22142e" stroke-width="6"/></svg>`; return s.firstElementChild!; };
     await g.attempt('Measure the porosity', 'Porosity is the share of a rock that is empty space. Divide the pore volume by the total volume. Wrong answers can be tried again.', () => quiz(g, 'Core lab', [
@@ -112,15 +113,15 @@ export const lab: Level = {
     const clock = g.each(dt => { if (g.frozen) return; left -= dt; g.timer(left, 15); if (left <= 0) { left = 75; lost = true; g.oops('boom'); g.burst(new THREE.Vector3(0, 3, -9.6), '#8a5a34', 90, { up: 9, spread: 7, size: 0.25, life: 1.4 }); g.shout('Mud shower!'); g.tip('Joshua', 'I washed this shirt yesterday. The pump starts again, one more try!'); } });
     const names = ['Close the RED valve', 'Close the YELLOW valve', 'Close the BLUE valve'];
     while (next < 3) {
-      g.task(names[next], next === 1 ? 'Up on the gallery, stairs in the corners' : 'Keep the button pressed'); const k = await g.useAny(VALVES.map((v, i) => ({ x: v.x, z: v.z + 0.9, y: v.y ?? 0, label: `Close ${v.n}`, hold: 1.1, r: 1.9, hidden: i !== next })));
-      if (k !== next) { g.oops(); g.tip('Alex', `Wrong one! ${VALVES[next].n} is next.`); left -= 5; continue; }
+      g.task(names[next], next === 1 ? 'Up on the gallery, stairs in the corners' : 'Keep the button pressed'); const k = await g.useAny(VALVES.map((v, i) => ({ x: v.x, z: v.z + 0.9, y: v.y ?? 0, label: txt`Close ${tr(v.n)}`, hold: 1.1, r: 1.9, hidden: i !== next })));
+      if (k !== next) { g.oops(); g.tip('Alex', txt`Wrong one! ${tr(VALVES[next].n)} is next.`); left -= 5; continue; }
       play('chain'); let a = 0; const spin = wheels[k]; const off = g.each(dt => { a += dt; spin.rotation.z += dt * 9; if (a > 1) off(); }); next++;
     }
     clock(); g.timer(null); g.speedFactor = 1;
     });
     hiss(); play('good'); g.shout('Pressure is down!'); await g.wait(1);
     g.task('Report to Prof. Ganzer'); await g.use({ x: 0, z: 3.5, label: 'Talk', r: 2.8 }); prof.pose = 'wave';
-    await g.say(`Prof. Ganzer: ${lost ? 'A little messy, but the lab still stands. Well done!' : 'Not a drop spilled! I have seen professors do worse.'}`, 'Prof. Ganzer: So it was Jonas. Clever, but he puts all his talent into nonsense. Keep an eye on him.', 'Prof. Ganzer: Here is your lab certificate. Now get some fresh air, all three of you. The Harz is waiting.', 'Alex: Hiking tomorrow, six in the morning!', 'Rafa: Six? In the morning? On purpose?');
+    await g.say(lost ? 'Prof. Ganzer: A little messy, but the lab still stands. Well done!' : 'Prof. Ganzer: Not a drop spilled! I have seen professors do worse.', 'Prof. Ganzer: So it was Jonas. Clever, but he puts all his talent into nonsense. Keep an eye on him.', 'Prof. Ganzer: Here is your lab certificate. Now get some fresh air, all three of you. The Harz is waiting.', 'Alex: Hiking tomorrow, six in the morning!', 'Rafa: Six? In the morning? On purpose?');
     await g.cheer();
   },
 };

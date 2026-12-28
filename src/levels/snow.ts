@@ -3,6 +3,7 @@ import { play } from '../audio';
 import { turn, type Level } from '../engine';
 import type { Person } from '../people';
 import { exam, type Question } from '../puzzles';
+import { num, txt } from '../lang';
 import type { Shapes } from '../shapes';
 import { Villain } from '../villain';
 import { blobs, pine, rnd, tiles, World } from '../world';
@@ -76,7 +77,7 @@ export const snow: Level = {
     await g.wait(0.6);
     await g.say('Rafa: It snowed. Overnight. Up to the windows!', 'Joshua: That? That’s “a light dusting”. My grandfather would have gone out in sandals.', 'Alex: Rafa, the petroleum engineering exam is TODAY. And the bus isn’t running.', 'Rafa: Then we dig. Give me a shovel!');
     g.friendsFollow = true; let n = 0; g.task('Shovel the way free', '0 of 4, keep the button pressed');
-    for (const p of piles) { await g.use({ x: 0, z: p.o.position.z + 1.4, label: 'Shovel', hold: 1.3, r: 2.4 }); p.solid.off = true; g.burst(new THREE.Vector3(0, 1, p.o.position.z), '#ffffff', 34, { up: 5, spread: 4, size: 0.24 }); play('snow', 0, 0, 2); let t = 0; const off = g.each(dt => { t += dt; p.o.scale.setScalar(p.s * Math.max(0.01, 1 - t * 3)); if (t > 0.33) { p.o.visible = false; off(); } }); g.task('Shovel the way free', `${++n} of 4, keep the button pressed`); }
+    for (const p of piles) { await g.use({ x: 0, z: p.o.position.z + 1.4, label: 'Shovel', hold: 1.3, r: 2.4 }); p.solid.off = true; g.burst(new THREE.Vector3(0, 1, p.o.position.z), '#ffffff', 34, { up: 5, spread: 4, size: 0.24 }); play('snow', 0, 0, 2); let t = 0; const off = g.each(dt => { t += dt; p.o.scale.setScalar(p.s * Math.max(0.01, 1 - t * 3)); if (t > 0.33) { p.o.visible = false; off(); } }); g.task('Shovel the way free', txt`${++n} of 4, keep the button pressed`); }
     g.task('Go to the church square'); await g.go(0, 5, 3);
     await g.say('Mara: Halt! Nobody crosses this square without a snowball fight. Old Clausthal tradition!', 'Rafa: Since when?', 'Ole: Since about five minutes ago.', 'Alex: Three hits each and they give up. Watch out, they throw back!');
     // Snowball fight
@@ -89,13 +90,13 @@ export const snow: Level = {
       rivals.forEach((p, i) => { if (hits[i] >= 3) return; const a = Math.atan2(p.pos.x - h.pos.x, p.pos.z - h.pos.z); for (const look of [dir, g.yaw]) { const off = Math.abs(Math.atan2(Math.sin(a - look), Math.cos(a - look))); if (off < bd) { bd = off; best = p.pos.clone().setY(p.pos.y + 1.5); } } });
       if (!best) best = new THREE.Vector3(h.pos.x + Math.sin(g.yaw) * 16, 1, h.pos.z + Math.cos(g.yaw) * 16); h.yaw = Math.atan2(best.x - h.pos.x, best.z - h.pos.z); toss(h, best, true, 0.5);
     } };
-    const info = () => g.task('Win the snowball fight', `${hits.reduce((a, b) => a + b, 0)} of ${total} hits, turn and press Throw`); info();
+    const info = () => g.task('Win the snowball fight', txt`${hits.reduce((a, b) => a + b, 0)} of ${total} hits, turn and press Throw`); info();
     const fight = g.each(dt => {
       reload -= dt; stun -= dt; g.speedFactor = stun > 0 ? 0.35 : 1;
       rivals.forEach((p, i) => { if (hits[i] >= 3) { p.pose = 'cheer'; return; } const home = p.root.userData.home as number, solid = w.solids.find(s => s.r === 0.45 && Math.abs(s.z - RIVALS[i].z) < 0.01 && Math.abs(s.x - p.pos.x) < 0.6); p.pos.x = home + Math.sin(g.t * (0.9 + i * 0.25) + i * 2) * 1.8; if (solid) solid.x = p.pos.x; p.speed = 2; p.yaw = turn(p.yaw, Math.atan2(g.hero.pos.x - p.pos.x, g.hero.pos.z - p.pos.z), dt * 6); if (g.frozen) return; if ((cool[i] -= dt) < 0) { cool[i] = 1.9 + Math.random() * 1.4; const at = Math.random() < 0.7 ? g.hero : Math.random() < 0.5 ? g.alex : g.joshua; toss(p, at.pos.clone().setY(1.4), false, 2.6); } });
       for (const [k, f] of [g.alex, g.joshua].entries()) if (!g.frozen && Math.random() < dt * 0.35) { const open = rivals.map((_, i) => i).filter(i => hits[i] < 3); if (open.length) { const p = rivals[open[(k + Math.floor(g.t)) % open.length]]; f.yaw = Math.atan2(p.pos.x - f.pos.x, p.pos.z - f.pos.z); toss(f, p.pos.clone().setY(1.2), true, 7); } }
       for (let i = balls.length - 1; i >= 0; i--) { const b = balls[i]; b.v.y -= 12 * dt; b.m.position.addScaledVector(b.v, dt); const p = b.m.position; let gone = (b.life -= dt) < 0 || p.y < 0.05 || w.blocked(p.x, p.y, p.z) && !rivals.some(q => Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 0.8);
-        if (b.mine) rivals.forEach((q, j) => { if (!gone && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 0.85 && p.y < 2.7) { gone = true; if (hits[j] < 3) { hits[j]++; play('thud'); g.shout(hits[j] === 3 ? `${q.name} gives up!` : 'Hit!', 0.8); info(); } } });
+        if (b.mine) rivals.forEach((q, j) => { if (!gone && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 0.85 && p.y < 2.7) { gone = true; if (hits[j] < 3) { hits[j]++; play('thud'); g.shout(hits[j] === 3 ? txt`${q.name} gives up!` : 'Hit!', 0.8); info(); } } });
         else if (Math.hypot(g.hero.pos.x - p.x, g.hero.pos.z - p.z) < 0.7 && p.y < g.hero.pos.y + 2.3 && p.y > g.hero.pos.y) { gone = true; stun = 0.9; g.mistakes += 0.25; play('thud'); g.shout('Brrr!', 0.7); }
         if (gone) { g.burst(p, '#ffffff', 9, { up: 2.4, spread: 2 }); b.m.removeFromParent(); balls.splice(i, 1); } }
     });
@@ -113,13 +114,13 @@ export const snow: Level = {
       got = 0; const papers = NOTES.map(p => { const o = new THREE.Group(), s = hillPaper(); o.add(s); o.position.set(p.x, hill.height(p.x, p.z) + 1.2, p.z); hill.group.add(o); return { o, ...p, on: true }; });
       w.group.userData.papers = papers;
       let z = 62, x = centre(62), y = hill.height(x, z), vy = 0, side = 0, v = 0, bump = 0, done = false; const crew = [g.hero, g.alex, g.joshua]; g.frozen++; g.friendsFollow = false; g.input.reset(); crew.forEach(p => { p.pose = 'sit'; p.speed = 0; });
-      g.task('Sledge to the university', `Exam notes: 0, you need ${need}`); g.shout('Steer left and right!', 2.4); let last = 0;
+      g.task('Sledge to the university', txt`Exam notes: 0, you need ${need}`); g.shout('Steer left and right!', 2.4); let last = 0;
       const ride = g.each(dt => {
         const [ax] = g.input.axes(); g.input.lookX = g.input.lookY = 0; side += (ax * 13 - side) * Math.min(1, dt * 7); bump -= dt; const top = bump > 0 ? 7 : 19; v += (top - v) * dt * (bump > 0 ? 5 : 0.9); if (z > 60 + LEN - 10) v *= 1 - Math.min(1, dt * 1.6);
         x -= side * dt; z += v * dt; const c = centre(Math.min(z, 60 + LEN - 12)), lim = 8.4; if (x > c + lim) x = c + lim; if (x < c - lim) x = c - lim; const floor = hill.height(x, z); vy -= 24 * dt; y += vy * dt; if (y <= floor) { if (vy < -7 && y < floor) { play('thud', 0, 0, 0.6); g.burst(new THREE.Vector3(x, floor, z), '#ffffff', 14, { up: 3, spread: 3 }); } y = floor; vy = (hill.height(x, z + 0.5) - floor) * 2 * v * 0.9; }
         for (const q of RAMPS) if (Math.abs(x - q.x) < 2.4 && Math.abs(z - q.z) < 1.7 && y < floor + 0.6) { vy = 9; y = floor + 0.7; play('jump'); g.shout('Wooohoo!', 0.9); }
         for (const o of OBST) if (bump < -0.6 && Math.hypot(x - o.x, z - o.z) < o.r + 0.8 && y < floor + 1.6) { bump = 0.8; v = 4; side = (x > o.x ? -1 : 1) * 6; g.mistakes += 0.34; play('thud'); g.burst(new THREE.Vector3(o.x, floor + 1.4, o.z), '#ffffff', 34, { up: 5, spread: 4, size: 0.2 }); g.shout(o.man ? 'Sorry, snowman!' : 'Ouch!', 0.8); }
-        for (const p of papers) { p.o.rotation.y += dt * 3; if (p.on && Math.hypot(x - p.x, z - p.z) < 1.7 && y < p.o.position.y + 1.5) { p.on = false; p.o.visible = false; got++; play('pick'); g.burst(p.o.position, '#ffc22e', 8); g.task('Sledge to the university', `Exam notes: ${got}, you need ${need}`); } }
+        for (const p of papers) { p.o.rotation.y += dt * 3; if (p.on && Math.hypot(x - p.x, z - p.z) < 1.7 && y < p.o.position.y + 1.5) { p.on = false; p.o.visible = false; got++; play('pick'); g.burst(p.o.position, '#ffc22e', 8); g.task('Sledge to the university', txt`Exam notes: ${got}, you need ${need}`); } }
         if ((last -= dt) < 0) { last = 0.12; if (y <= floor + 0.05) { g.burst(new THREE.Vector3(x + (Math.random() - 0.5), y + 0.1, z - 1), '#ffffff', 2, { up: 1.5, spread: 1 }); play('snow', 0, 0, 0.45); } }
         const pitch = Math.atan2(floor - hill.height(x, z + 1), 1), heading = Math.atan2(-side, Math.max(4, v)); sled.position.set(x, y + 0.02, z); sled.rotation.set(y > floor + 0.2 ? -0.15 : pitch, heading, -side * 0.02, 'YXZ');
         crew.forEach((p, i) => { const back = 0.55 - i * 0.75; p.pos.set(x + Math.sin(heading) * back, y + 0.22 - Math.sin(pitch) * back, z + Math.cos(heading) * back); p.yaw = heading; }); if (z > 60 + LEN + 6 || (z > 60 + LEN - 8 && v < 1.2)) done = true;
@@ -127,14 +128,14 @@ export const snow: Level = {
       g.drive = () => {}; g.film = (cam, dt) => { const k = 1 - Math.exp(-dt * 6), cy = Math.max(y + 3.9, hill.height(x, z - 7.5) + 2.4); if (cam.position.distanceTo(sled.position) > 30) cam.position.set(x, cy, z - 7.5); cam.position.x += (x + side * 0.08 - cam.position.x) * k; cam.position.y += (cy - cam.position.y) * k; cam.position.z = z - 7.5; cam.lookAt(x * 0.5 + cam.position.x * 0.5, y + 0.6, z + 6); };
       await g.until(() => done); ride(); papers.forEach(p => { p.o.visible = false; });
       const end = () => { g.frozen--; g.drive = null; };
-      if (got >= need) { g.shout(`${got} notes collected!`); await g.wait(1); g.frozen--; break; }
-      play('bad'); g.shout('Too few notes!'); await g.wait(1.2); g.tip('Joshua', `Only ${got} notes. Without them the exam gets tough. Once more from the top!`); g.mistakes++; await g.fade(end);
+      if (got >= need) { g.shout(txt`${got} notes collected!`); await g.wait(1); g.frozen--; break; }
+      play('bad'); g.shout('Too few notes!'); await g.wait(1.2); g.tip('Joshua', txt`Only ${got} notes. Without them the exam gets tough. Once more from the top!`); g.mistakes++; await g.fade(end);
     }
     }, false);
     // Exam
     g.frozen++; const ex = centre(60 + LEN - 12); g.film = cam => { const y0 = hill.height(ex, 60 + LEN + 2); cam.position.set(ex + 2, y0 + 1.9, 60 + LEN - 5.5); cam.lookAt(ex, y0 + 1.1, 60 + LEN + 2); }; [g.hero, g.alex, g.joshua].forEach((p, i) => { p.pose = 'idle'; p.pos.set(ex + (1 - i) * 1.4, hill.height(ex, 60 + LEN + 2), 60 + LEN + 2); p.yaw = Math.PI - 0.5; });
     g.task('Take the written exam', 'At least 5 of 8 correct'); await g.wait(1); await g.say('Alex: Made it. Two minutes to go!', 'Joshua: Breathe, Rafa. Each of us can help you exactly once.', 'Rafa: Snowballs, sledge, exam. In that order. I love this country.');
-    for (;;) { const res = await g.attempt('Take the written exam', 'Answer 8 questions, at least 5 must be right. Tap a number to jump to a question. Alex can rule out two answers once and Joshua can give one hint. Starting again gives you a new exam.', () => exam(g, paper(), 5), false); if (res.right >= 5) { await g.say(`Rafa: A ${res.grade}! Is that good? In Venezuela, twenty is good!`, 'Alex: In Germany 1.0 is the best and 5.0 means see you next year. You passed!');
+    for (;;) { const res = await g.attempt('Take the written exam', 'Answer 8 questions, at least 5 must be right. Tap a number to jump to a question. Alex can rule out two answers once and Joshua can give one hint. Starting again gives you a new exam.', () => exam(g, paper(), 5), false); if (res.right >= 5) { await g.say(txt`Rafa: A ${num(res.grade)}! Is that good? In Venezuela, twenty is good!`, 'Alex: In Germany 1.0 is the best and 5.0 means see you next year. You passed!');
       const seat = new THREE.Vector3(ex - 3, hill.height(ex - 3, 60 + LEN + 2.4), 60 + LEN + 2.4); await jonas.appear(seat); jonas.p.yaw = Math.PI - 0.2; await g.say('Jonas: A 5.0? Me? Impossible! I copied every single answer from the man next to me!', 'Joshua: Jonas, that was the caretaker.', 'Jonas: Enjoy your passport, Rafael. I am going to Austria too, and I will make your life very, very complicated. Smoke bomb!'); jonas.vanish(); break; } await g.say('Joshua: Don’t worry. In Clausthal everyone has failed once. Look at the notes again. And careful, the professor mixes new questions every time.'); }
     [g.alex, g.joshua, g.hero].forEach(p => { p.pose = 'cheer'; }); play('win'); for (let i = 0; i < 4; i++) { g.confetti(); await g.wait(0.5); } g.film = null; g.drive = null; g.frozen--;
   },
